@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { RevealOnScroll } from './RevealOnScroll';
 import { ScrollFillRule } from './ScrollFillRule';
 import { WordReveal } from './WordReveal';
+import { useDialog } from '../hooks/useDialog';
 import { useScrollProgress } from '../hooks/useScrollProgress';
+import { primeVideosForScrubbing } from '../lib/video';
 import './ScrollytellingPortfolio.css';
 
 const MENU_LINKS = [
@@ -53,7 +55,7 @@ const PROJECTS = [
   {
     id: 'vfs',
     name: 'POSIX Virtual File System (C Kernel)',
-    year: '2023',
+    year: '2025',
     role: 'Systems engineer',
     scope: 'A low-level filesystem simulation built from first principles',
     stack: 'C · POSIX concepts · Inodes',
@@ -71,7 +73,7 @@ const PROJECTS = [
   {
     id: 'ocaml',
     name: 'OCaml Functional Interpreter',
-    year: '2023',
+    year: '2025',
     role: 'Language tooling engineer',
     scope: 'A functional interpreter with static type inference',
     stack: 'OCaml · AST · Hindley–Milner',
@@ -92,8 +94,17 @@ type ProjectId = Project['id'];
 
 const MILESTONES = [
   {
+    image: '/img/logo-quidgest.webp',
+    imageAlt: 'Quidgest logo',
+    imageFit: 'cover',
+    date: '2026 – Present',
+    organization: 'Quidgest',
+    role: 'Brand Ambassador',
+    detail: 'Representing Quidgest and its Genio low-code platform to students and new talent.',
+  },
+  {
     id: 'nepalese-in-tech',
-    image: '/nepaleseintech.png',
+    image: '/img/logo-nepalese-in-tech.webp',
     imageAlt: 'Nepalese in Tech Europe logo',
     date: '2026 – Present',
     organization: 'Nepalese in Tech Europe',
@@ -101,12 +112,12 @@ const MILESTONES = [
     detail: 'Building practical programs and AI for Everyone.',
   },
   {
-    image: '/Tp.png',
+    image: '/img/logo-teleperformance.webp',
     imageAlt: 'Teleperformance logo',
     date: '2026 – Present',
-    organization: 'Tier-2 Enterprise Technical Support',
-    role: 'Top Performer',
-    detail: 'Supporting Meta Ads infrastructure.',
+    organization: 'Teleperformance',
+    role: 'Tier-2 Enterprise Technical Support',
+    detail: 'Top performer resolving Meta Ads, Pixel and API issues for enterprise advertisers.',
   },
   {
     monogram: 'S',
@@ -122,8 +133,9 @@ const MILESTONES = [
     detail: 'Studying in Lisbon, Portugal.',
   },
   {
-    image: '/quidgest.jpeg',
+    image: '/img/logo-quidgest.webp',
     imageAlt: 'Quidgest logo',
+    imageFit: 'cover',
     date: '2023',
     organization: 'Quidgest',
     role: 'Software Engineer Apprentice',
@@ -132,6 +144,7 @@ const MILESTONES = [
 ] as const;
 
 const MILESTONE_QUIPS = [
+  'Back where my first full-stack steps began.',
   'Growing the community, one connection at a time.',
   'Calm under pressure; pixels in their place.',
   'Making the next step easier to find.',
@@ -167,7 +180,7 @@ const ENDORSEMENTS = [
     name: 'Joana Bogalho',
     role: 'Operations Supervisor · Team Leader at Teleperformance',
     date: 'April 20, 2026',
-    image: '/joana-bogalho.png',
+    image: '/img/rec-joana-bogalho.webp',
     quote:
       'I had the pleasure of supervising Suprim for a significant period... He is a remarkably fast learner—curious, proactive, and always eager to refine his abilities... He developed strong expertise with Meta Pixel, Meta Ads, and the troubleshooting of complex advertising-related technical issues... calm problem-solving that makes him incredibly reliable in high-pressure situations.',
   },
@@ -175,7 +188,7 @@ const ENDORSEMENTS = [
     name: 'Alexandre Batalha',
     role: 'Instructional Designer · Mentor at Quidgest',
     date: 'January 26, 2025',
-    image: '/alexandre-batalha.png',
+    image: '/img/rec-alexandre-batalha.webp',
     quote:
       'Had the pleasure to deliver a Full-Stack Development training to Suprim... I was impressed by his enthusiasm and commitment to every task he undertook. Suprim is an exceptionally quick learner with a proactive, hands-on approach to problem-solving.',
   },
@@ -183,13 +196,32 @@ const ENDORSEMENTS = [
     name: 'Deepak Pal Thakuri',
     role: 'Co-Founder · Digigurkhas, Byte.Media & Digital Loyalty Card.io',
     date: 'November 1, 2026',
-    image: '/Deepak%20Pal%20Thakuri.png',
+    image: '/img/rec-deepak-pal-thakuri.webp',
     preview:
       'I highly recommend Suprim for any technical or operations-focused role. He is an exceptionally fast learner who consistently demonstrates a proactive, hands-on approach to problem-solving.',
     quote:
       'I highly recommend Suprim for any technical or operations-focused role. He is an exceptionally fast learner who consistently demonstrates a proactive, hands-on approach to problem-solving. Whether navigating CRM platforms, Help Desk software, or engaging with Full-Stack Development tasks, he masters new tools much faster than expected.\n\nSuprim is naturally curious and never hesitates to ask insightful questions or seek out knowledge from documentation and peers to continuously refine his abilities. His enthusiasm, commitment, and professional attitude make him a standout team member who elevates the work of those around him. With his proven adaptability across various environments—from technical support to digital marketing tools like Meta Ads—Suprim will undoubtedly be an invaluable asset to any organization fortunate enough to bring him on board.',
   },
 ] as const;
+
+/** Zig-zag rail through one node per milestone; the last node sits centred. */
+function milestoneNodeX(index: number, count: number) {
+  if (index === count - 1) return 50;
+  return index % 2 === 0 ? 38 : 62;
+}
+
+function buildJourneyPath(count: number) {
+  const step = 100 / count;
+  const ys = Array.from({ length: count }, (_, index) => (index + 0.5) * step);
+  const xs = ys.map((_, index) => milestoneNodeX(index, count));
+  let d = `M50 0 C50 ${(ys[0] * 0.6).toFixed(2)} ${xs[0]} ${(ys[0] * 0.8).toFixed(2)} ${xs[0]} ${ys[0].toFixed(2)}`;
+  for (let index = 1; index < count; index += 1) {
+    d += ` S${xs[index]} ${(ys[index] - step * 0.3).toFixed(2)} ${xs[index]} ${ys[index].toFixed(2)}`;
+  }
+  return `${d} S50 ${(100 - step * 0.2).toFixed(2)} 50 100`;
+}
+
+const JOURNEY_PATH = buildJourneyPath(MILESTONES.length);
 
 const mapHeroWidth = (progress: number) => 92 - 10 * Math.sin(Math.PI * progress);
 
@@ -211,8 +243,6 @@ const SAJURO_VIEWS = [
   },
 ] as const;
 
-type SajuroViewId = (typeof SAJURO_VIEWS)[number]['id'];
-
 function getVideoTime(progress: number) {
   const ranges = [
     { start: 0, end: 0.18, from: 0, to: 6.2 },
@@ -226,10 +256,46 @@ function getVideoTime(progress: number) {
   return range.from + (range.to - range.from) * amount;
 }
 
+function ModalLayer({
+  children,
+  className,
+  extraFocusRefs,
+  labelledBy,
+  onBackdrop,
+  onScroll,
+}: {
+  children: ReactNode;
+  className: string;
+  labelledBy: string;
+  extraFocusRefs?: ReadonlyArray<RefObject<HTMLElement | null>>;
+  onBackdrop?: () => void;
+  onScroll?: (scrollTop: number) => void;
+}) {
+  const layerRef = useRef<HTMLDivElement>(null);
+  useDialog(layerRef, extraFocusRefs);
+  return (
+    <div
+      aria-labelledby={labelledBy}
+      aria-modal="true"
+      className={className}
+      onMouseDown={onBackdrop ? (event) => { if (event.target === event.currentTarget) onBackdrop(); } : undefined}
+      onScroll={onScroll ? (event) => onScroll(event.currentTarget.scrollTop) : undefined}
+      ref={layerRef}
+      role="dialog"
+      tabIndex={-1}
+    >
+      {children}
+    </div>
+  );
+}
+
 function BriefNote({ project, onClose }: { project: Project; onClose: () => void }) {
-  const [typedBrief, setTypedBrief] = useState('');
+  const [typedBrief, setTypedBrief] = useState(() => (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? project.brief : ''
+  ));
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let index = 0;
     const timer = window.setInterval(() => {
       index += 1;
@@ -240,14 +306,8 @@ function BriefNote({ project, onClose }: { project: Project; onClose: () => void
   }, [project.brief]);
 
   return (
-    <div className="portfolio-overlay portfolio-overlay--paper" onMouseDown={onClose}>
-      <section
-        aria-labelledby="brief-title"
-        aria-modal="true"
-        className="brief-note"
-        onMouseDown={(event) => event.stopPropagation()}
-        role="dialog"
-      >
+    <ModalLayer className="portfolio-overlay portfolio-overlay--paper" labelledBy="brief-title" onBackdrop={onClose}>
+      <section className="brief-note">
         <button aria-label="Close brief" className="overlay-close" onClick={onClose} type="button">
           ×
         </button>
@@ -259,7 +319,7 @@ function BriefNote({ project, onClose }: { project: Project; onClose: () => void
         </p>
         <span className="brief-note__signature">— The brief</span>
       </section>
-    </div>
+    </ModalLayer>
   );
 }
 
@@ -276,15 +336,14 @@ function ProjectCaseStudy({
   const [admissionStage, setAdmissionStage] = useState(0);
   const [allocatedBlocks, setAllocatedBlocks] = useState<number[]>([]);
   const [showTyped, setShowTyped] = useState(false);
-  const [sajuroView, setSajuroView] = useState<SajuroViewId>('identity');
   const stages = ['Discover', 'Prepare', 'Apply', 'Arrive'];
   const isSajuro = project.id === 'sajuro';
   const isSimplify = project.id === 'simplify';
   const isVfs = project.id === 'vfs';
 
   return (
-    <div className="portfolio-overlay portfolio-overlay--case" onScroll={(event) => onVideoScroll(event.currentTarget.scrollTop)}>
-      <main aria-labelledby="case-title" className="case-study">
+    <ModalLayer className="portfolio-overlay portfolio-overlay--case" labelledBy="case-title" onScroll={onVideoScroll}>
+      <article className="case-study">
         <div className="case-study__topline">
           <span>SELECTED WORK / {project.year}</span>
           <button aria-label="Close case study" className="overlay-close" onClick={onClose} type="button">
@@ -305,7 +364,7 @@ function ProjectCaseStudy({
           <p className="eyebrow">{isSajuro ? 'SYSTEM ARCHITECTURE' : 'HOW IT WORKS'}</p>
           {isSajuro && (
             <figure className="sajuro-architecture">
-              <img alt="Sajuro architecture: React dashboard connected to Spring Boot 3.3 sajuro-core, Meta Graph API v20, and PostgreSQL 16 with row-level security." src="/sajuro-architecture.png" />
+              <img alt="Sajuro architecture: React dashboard connected to Spring Boot 3.3 sajuro-core, Meta Graph API v20, and PostgreSQL 16 with row-level security." src="/img/sajuro-architecture.webp" decoding="async" loading="lazy" />
               <figcaption>SAJURO-CORE · SPRING BOOT 3.3 · TENANT-AWARE DEFENSE IN DEPTH</figcaption>
             </figure>
           )}
@@ -324,32 +383,23 @@ function ProjectCaseStudy({
             <div className="project-preview__heading">
               <div>
                 <p className="eyebrow">SAJURO INCIDENT RESPONSE PORTAL</p>
-                <span>Dashboard preview · illustrative interface</span>
+                <span>Three response workspaces in one portal</span>
               </div>
             </div>
-            <div aria-label="Dashboard preview sections" className="sajuro-dashboard__tabs" role="tablist">
-              {SAJURO_VIEWS.map((view) => (
-                <button
-                  aria-selected={sajuroView === view.id}
-                  className={sajuroView === view.id ? 'is-active' : ''}
-                  key={view.id}
-                  onClick={() => setSajuroView(view.id)}
-                  role="tab"
-                  type="button"
-                >
-                  {view.label}
-                </button>
-              ))}
-            </div>
-            <p className="sajuro-dashboard__detail">
-              {SAJURO_VIEWS.find((view) => view.id === sajuroView)?.detail}
-            </p>
             <img
-              alt={`Sajuro Incident Response Portal dashboard preview — ${SAJURO_VIEWS.find((view) => view.id === sajuroView)?.label}`}
+              alt="Sajuro Incident Response Portal showing the identity compromise, ad infrastructure audit and client appeals workspaces."
               className="sajuro-dashboard__image"
-              src="/sajuro-dashboard-portal.png"
+              decoding="async"
+              height={996}
+              loading="lazy"
+              src="/img/sajuro-dashboard.webp"
+              width={1800}
             />
-            <p className="sajuro-dashboard__caption">The supplied portal screenshot includes all three response workspaces.</p>
+            <ol className="sajuro-dashboard__views">
+              {SAJURO_VIEWS.map((view) => (
+                <li key={view.id}><strong>{view.label}</strong><span>{view.detail}</span></li>
+              ))}
+            </ol>
           </section>
         )}
 
@@ -371,11 +421,11 @@ function ProjectCaseStudy({
             </div>
             <div className="simplify-showcase__gallery">
               <figure>
-                <img alt="Simplify Portugal Admission Guide page presenting its student guidance features." src="/simplify.png" />
+                <img alt="Simplify Portugal Admission Guide page presenting its student guidance features." src="/img/simplify-guide.webp" decoding="async" loading="lazy" />
                 <figcaption>Portugal Admission Guide</figcaption>
               </figure>
               <figure>
-                <img alt="Simplify applicant roadmap interface with route eligibility guidance and application steps." src="/simplify1.png" />
+                <img alt="Simplify applicant roadmap interface with route eligibility guidance and application steps." src="/img/simplify-roadmap.webp" decoding="async" loading="lazy" />
                 <figcaption>Applicant roadmap</figcaption>
               </figure>
             </div>
@@ -447,9 +497,9 @@ function ProjectCaseStudy({
             </div>
           )}
         </section>
-      </main>
+      </article>
       <button className="back-to-works" onClick={onClose} type="button">← Back to Works</button>
-    </div>
+    </ModalLayer>
   );
 }
 
@@ -589,6 +639,14 @@ function MattedVideo({
   }, [autoPlay, canvasRef, matteRef, paused, sourceRef]);
 
   useEffect(() => {
+    if (autoPlay) return;
+    const source = sourceRef.current;
+    const matte = matteRef.current;
+    if (!source || !matte) return;
+    return primeVideosForScrubbing([source, matte]);
+  }, [autoPlay, matteRef, sourceRef]);
+
+  useEffect(() => {
     if (!autoPlay) return;
     const source = sourceRef.current;
     const matte = matteRef.current;
@@ -689,6 +747,8 @@ export function ScrollytellingPortfolio() {
   const credentialsRef = useRef<HTMLDivElement>(null);
   const runnerPositionRef = useRef({ x: 0, y: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const [menuToggleRefs] = useState(() => [menuToggleRef]);
   const [videoPastHero, setVideoPastHero] = useState(false);
   const [greetingVisible, setGreetingVisible] = useState(true);
   const [hoveredMilestone, setHoveredMilestone] = useState<number | null>(null);
@@ -704,6 +764,9 @@ export function ScrollytellingPortfolio() {
   const [selectedEndorsement, setSelectedEndorsement] = useState<(typeof ENDORSEMENTS)[number] | null>(null);
   const [frontCard, setFrontCard] = useState(0);
   const [origin, setOrigin] = useState<'nepal' | 'portugal'>('nepal');
+  const [heroVideoSrc] = useState(() => (
+    window.matchMedia('(max-width: 640px)').matches ? '/media/clay-360.mp4' : '/media/clay-720.mp4'
+  ));
 
   useScrollProgress(heroSectionRef, {
     cssVariable: '--hero-width',
@@ -738,6 +801,12 @@ export function ScrollytellingPortfolio() {
 
     observer.observe(greeting);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    return primeVideosForScrubbing([video]);
   }, []);
 
   useEffect(() => {
@@ -904,9 +973,23 @@ export function ScrollytellingPortfolio() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen, briefProject, activeProject, selectedEndorsement]);
 
+  const menuToggle = (
+    <button
+      ref={menuToggleRef}
+      aria-expanded={menuOpen}
+      aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+      className={`menu-toggle ${menuOpen ? 'is-open' : ''}`}
+      onClick={() => setMenuOpen((open) => !open)}
+      type="button"
+    >
+      <span /><span />
+    </button>
+  );
+
   const goToChapter = (id: string) => {
     setMenuOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    // Wait for the menu to unmount so the scroll lock is released first.
+    window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }));
   };
 
   const closeProject = () => {
@@ -947,11 +1030,14 @@ export function ScrollytellingPortfolio() {
         <video
           aria-label="Clay animation of Suprim"
           className="video-stage__video"
+          disablePictureInPicture
+          disableRemotePlayback
           muted
           playsInline
+          poster="/media/clay-poster.webp"
           preload="auto"
           ref={videoRef}
-          src="/suprim-clay.mp4"
+          src={heroVideoSrc}
         />
         <span className="video-stage__caption">A SMALL CLAY SELF-PORTRAIT <i /> LISBON, PT</span>
       </aside>
@@ -962,7 +1048,7 @@ export function ScrollytellingPortfolio() {
           <div className="hero-copy">
             <div className="hero-introduction">
               <div className="hero-main-copy">
-                <h1><span>I <em>engineer.</em></span><span><em>Scale</em> systems &amp;</span><span>bridge gaps with</span><span><em>technology.</em></span></h1>
+                <h1><span>I <em>engineer</em></span><span><em>secure</em> systems &amp;</span><span>bridge gaps with</span><span><em>technology.</em></span></h1>
                 <ScrollFillRule />
               </div>
             </div>
@@ -973,7 +1059,7 @@ export function ScrollytellingPortfolio() {
           <WordReveal className="section-title" text="Works" suffix="." />
           <ScrollFillRule />
           <p className="section-intro">A few systems, ideas, and useful things built from the ground up.</p>
-          <div className="section-index"><span>02 / SELECTED WORK</span><span>OPEN A FILE ↗</span></div>
+          <div className="section-index"><span>01 / SELECTED WORK</span><span>OPEN A FILE ↗</span></div>
           <div aria-label="Project file tree" className="file-tree">
             {PROJECTS.map((project, index) => (
               <RevealOnScroll
@@ -1009,14 +1095,18 @@ export function ScrollytellingPortfolio() {
         </section>
 
         <section className="story-section story-journey" id="chapter-journey" ref={journeySectionRef}>
-          <div className="section-index"><span>03 / THE LONG WAY ROUND</span><span>NEPAL ↔ PORTUGAL</span></div>
+          <div className="section-index"><span>02 / THE LONG WAY ROUND</span><span>NEPAL ↔ PORTUGAL</span></div>
           <WordReveal className="section-title" text={'The Engineering\nJourney'} suffix="." />
           <ScrollFillRule />
           <div className="journey-stage" ref={journeyStageRef}>
-            <div className="journey-list" ref={journeyListRef}>
+            <div
+              className="journey-list"
+              ref={journeyListRef}
+              style={{ '--milestone-count': MILESTONES.length } as CSSProperties}
+            >
               <div aria-hidden="true" className="journey-rail">
                 <svg className="journey-list__path" fill="none" preserveAspectRatio="none" viewBox="0 0 100 100">
-                  <path d="M50 0 C50 6 38 8 38 10 S62 24 62 30 S38 44 38 50 S62 64 62 70 S50 84 50 90 S50 96 50 100" pathLength="1" ref={journeyPathRef} />
+                  <path d={JOURNEY_PATH} pathLength="1" ref={journeyPathRef} />
                 </svg>
               </div>
               <div
@@ -1029,29 +1119,33 @@ export function ScrollytellingPortfolio() {
                   className="journey-runner__video"
                   loopUntil={6}
                   matteRef={runnerMatteRef}
-                  matteSrc="/Suprim_running-matte.mp4"
+                  matteSrc="/media/running-matte.mp4"
                   paused={hoveredMilestone !== null}
                   sourceRef={runnerVideoRef}
-                  sourceSrc="/Suprim_running.mp4"
+                  sourceSrc="/media/running.mp4"
                 />
               </div>
               {MILESTONES.map((milestone, index) => (
                 <RevealOnScroll
                   as="article"
-                  className={`milestone milestone--${index + 1}`}
+                  className={`milestone ${'imageFit' in milestone ? 'milestone--cover' : ''}`}
                   delay={index * 60}
                   id={'id' in milestone ? milestone.id : undefined}
-                  key={milestone.organization}
+                  key={`${milestone.organization}-${milestone.role}`}
                   onBlur={releaseMilestone}
                   onFocus={(event) => engageMilestone(index, event.currentTarget)}
                   onMouseEnter={(event) => engageMilestone(index, event.currentTarget)}
                   onMouseLeave={releaseMilestone}
+                  style={{
+                    gridRow: index + 1,
+                    '--milestone-node-offset': `${milestoneNodeX(index, MILESTONES.length) - 50}%`,
+                  } as CSSProperties}
                   tabIndex={0}
                 >
                   <span className="milestone__node">
                     <span className="milestone__dot">
                       {'image' in milestone
-                        ? <img alt="" src={milestone.image} />
+                        ? <img alt={milestone.imageAlt} src={milestone.image} />
                         : 'monogram' in milestone
                           ? <span className="milestone__monogram">{milestone.monogram}</span>
                           : String(index + 1).padStart(2, '0')}
@@ -1077,9 +1171,9 @@ export function ScrollytellingPortfolio() {
               className="journey-parachute"
               canvasRef={parachuteCanvasRef}
               matteRef={parachuteMatteRef}
-              matteSrc="/suprim-parachute-matte.mp4"
+              matteSrc="/media/parachute-matte.mp4"
               sourceRef={parachuteRef}
-              sourceSrc="/suprim-parachute.mp4"
+              sourceSrc="/media/parachute.mp4"
             />
             <div className="credentials" ref={credentialsRef}>
               <span>CREDENTIALS &amp; STACK</span>
@@ -1106,7 +1200,7 @@ export function ScrollytellingPortfolio() {
         </section>
 
         <section className="story-section story-personal" id="chapter-personal" ref={personalSectionRef}>
-          <div className="section-index"><span>04 / OUTSIDE THE TERMINAL</span><span>THE HUMAN BIT</span></div>
+          <div className="section-index"><span>03 / OUTSIDE THE TERMINAL</span><span>THE HUMAN BIT</span></div>
           <WordReveal className="section-title" redactedWord="Personal" text={'This Is Where It\nGets Personal'} suffix="." />
           <ScrollFillRule />
           <div aria-label="Personal cards; activate a card to bring it to the front" className="personal-deck">
@@ -1134,10 +1228,10 @@ export function ScrollytellingPortfolio() {
                   }}
                   tabIndex={isFront ? undefined : 0}
                 >
-                  {index === 0 && <img alt="" src="/suprim-portrait.png" />}
-                  {index === 1 && <img alt="" src="/magma%20event.png" />}
-                  {index === 2 && <img alt="" src="/home.JPG" />}
-                  {index === 3 && <img alt="" src="/impulso%20pitch.JPG" />}
+                  {index === 0 && <img alt="" decoding="async" loading="lazy" src="/img/portrait.webp" />}
+                  {index === 1 && <img alt="" decoding="async" loading="lazy" src="/img/magma-event.webp" />}
+                  {index === 2 && <img alt="" decoding="async" loading="lazy" src="/img/home.webp" />}
+                  {index === 3 && <img alt="" decoding="async" loading="lazy" src="/img/impulso-pitch.webp" />}
                   {!isFront && (
                     <span className="personal-card__activate">
                       0{index + 1} / 04<br /><span>BRING FORWARD ↗</span>
@@ -1190,7 +1284,7 @@ export function ScrollytellingPortfolio() {
         </section>
 
         <section className="story-section story-contact" id="chapter-contact" ref={contactSectionRef}>
-          <div className="section-index"><span>05 / YOUR TURN</span><span>THE NEXT CHAPTER</span></div>
+          <div className="section-index"><span>04 / YOUR TURN</span><span>THE NEXT CHAPTER</span></div>
           <div className="contact-heading">
             <p className="eyebrow">That’s the short version.</p>
             <WordReveal as="h2" className="contact-heading__title" text={"You've Reached\nThe End"} suffix="." />
@@ -1202,27 +1296,18 @@ export function ScrollytellingPortfolio() {
           <section aria-labelledby="endorsements-title" className="endorsements">
             <div className="endorsements__heading">
               <p className="eyebrow">WORDS FROM PEOPLE I’VE WORKED WITH</p>
-              <WordReveal as="h3" className="endorsements__title" id="endorsements-title" text="Endorsements & Leadership" suffix="." />
+              <WordReveal as="h3" className="endorsements__title" id="endorsements-title" text="Endorsements" suffix="." />
             </div>
             <div className="endorsement-grid">
               {ENDORSEMENTS.map((endorsement) => (
                 <article
-                  aria-label={`Read full recommendation from ${endorsement.name}`}
                   className="endorsement-card"
                   key={endorsement.name}
                   onClick={() => setSelectedEndorsement(endorsement)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      setSelectedEndorsement(endorsement);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
                 >
                   <header className="endorsement-card__header">
                     <div className={`endorsement-card__avatar endorsement-card__avatar--${endorsement.name === 'Joana Bogalho' ? 'joana' : endorsement.name === 'Alexandre Batalha' ? 'alexandre' : 'deepak'}`}>
-                      <img alt="" src={endorsement.image} />
+                      <img alt="" decoding="async" loading="lazy" src={endorsement.image} />
                     </div>
                     <div>
                       <h4>{endorsement.name}</h4>
@@ -1232,7 +1317,17 @@ export function ScrollytellingPortfolio() {
                     <span aria-hidden="true" className="endorsement-card__quote-mark">“</span>
                   </header>
                   <blockquote>{'preview' in endorsement ? endorsement.preview : endorsement.quote}</blockquote>
-                  <span className="endorsement-card__prompt">OPEN FULL RECOMMENDATION ↗</span>
+                  <button
+                    aria-label={`Open full recommendation from ${endorsement.name}`}
+                    className="endorsement-card__prompt"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSelectedEndorsement(endorsement);
+                    }}
+                    type="button"
+                  >
+                    OPEN FULL RECOMMENDATION ↗
+                  </button>
                 </article>
               ))}
             </div>
@@ -1269,19 +1364,11 @@ export function ScrollytellingPortfolio() {
         </section>
       </main>
 
-      <button
-        aria-expanded={menuOpen}
-        aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        className={`menu-toggle ${menuOpen ? 'is-open' : ''}`}
-        onClick={() => setMenuOpen((open) => !open)}
-        type="button"
-      >
-        <span /><span />
-      </button>
+      {menuToggle}
 
       {menuOpen && (
-        <div className="menu-overlay">
-          <span className="menu-overlay__brand">SUPRIM TAMANG <i>®</i></span>
+        <ModalLayer className="menu-overlay" extraFocusRefs={menuToggleRefs} labelledBy="menu-brand">
+          <span className="menu-overlay__brand" id="menu-brand">SUPRIM TAMANG <i>®</i></span>
           <nav aria-label="Main navigation">
             {MENU_LINKS.map((chapter) => (
               <button key={chapter.id} onClick={() => goToChapter(chapter.id)} type="button">
@@ -1290,27 +1377,25 @@ export function ScrollytellingPortfolio() {
             ))}
           </nav>
           <span className="menu-overlay__footer">COMPUTER SCIENCE &amp; SYSTEMS ENGINEER · LISBON, PT</span>
-        </div>
+        </ModalLayer>
       )}
 
       {briefProject && <BriefNote key={briefProject.id} onClose={() => setBriefProject(null)} project={briefProject} />}
       {selectedEndorsement && (
-        <div className="portfolio-overlay portfolio-overlay--endorsement" onMouseDown={() => setSelectedEndorsement(null)}>
-          <section
-            aria-labelledby="endorsement-dialog-title"
-            aria-modal="true"
-            className="endorsement-dialog"
-            onMouseDown={(event) => event.stopPropagation()}
-            role="dialog"
-          >
+        <ModalLayer
+          className="portfolio-overlay portfolio-overlay--endorsement"
+          labelledBy="endorsement-dialog-title"
+          onBackdrop={() => setSelectedEndorsement(null)}
+        >
+          <section className="endorsement-dialog">
             <button aria-label="Close recommendation" className="overlay-close" onClick={() => setSelectedEndorsement(null)} type="button">×</button>
             <p className="eyebrow">FULL RECOMMENDATION · {selectedEndorsement.date}</p>
             <h2 id="endorsement-dialog-title">{selectedEndorsement.name}</h2>
             <p className="endorsement-dialog__role">{selectedEndorsement.role}</p>
-            <img alt={`Uncropped recommendation from ${selectedEndorsement.name}`} src={selectedEndorsement.image} />
+            <img alt={`Screenshot of the original recommendation from ${selectedEndorsement.name}`} src={selectedEndorsement.image} />
             <blockquote>{selectedEndorsement.quote}</blockquote>
           </section>
-        </div>
+        </ModalLayer>
       )}
       {activeProject && (
         <ProjectCaseStudy
