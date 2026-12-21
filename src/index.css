@@ -34,6 +34,26 @@ body,
 
 html {
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(27, 26, 23, 0.18) transparent;
+}
+
+html::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(27, 26, 23, 0.16);
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: rgba(203, 120, 29, 0.48);
 }
 
 body {

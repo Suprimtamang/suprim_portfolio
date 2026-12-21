@@ -13,10 +13,11 @@ const MoreToLifeExperience = lazy(() => (
 ));
 
 const MENU_LINKS = [
-  { id: 'chapter-works', label: 'WORKS', number: '01' },
-  { id: 'chapter-journey', label: 'TIMELINE', number: '02' },
-  { id: 'chapter-personal', label: 'ABOUT ME', number: '03' },
-  { id: 'chapter-contact', label: 'CONTACT', number: '04' },
+  { id: 'chapter-works', label: 'WORKS', number: '01', action: 'scroll' },
+  { id: 'chapter-journey', label: 'TIMELINE', number: '02', action: 'scroll' },
+  { id: 'chapter-personal', label: 'ABOUT ME', number: '03', action: 'scroll' },
+  { id: 'chapter-contact', label: 'CONTACT', number: '04', action: 'scroll' },
+  { id: 'more-to-life', label: 'THERE IS MORE TO LIFE', number: '05', action: 'more-to-life' },
 ] as const;
 
 const PROJECTS = [
@@ -29,6 +30,10 @@ const PROJECTS = [
     role: 'Security systems engineer',
     scope: 'Graph API anomaly detection and token quarantine',
     stack: 'Java · Spring Boot · React',
+    highlight: 'AdSecOps · AES-256 + RLS',
+    previewImage: '/img/sajuro-dashboard.webp',
+    previewAlt: 'Sajuro Incident Response Portal dashboard preview',
+    previewFit: 'cover' as const,
     brief:
       'Hey Suprim, rogue Graph API tokens and unauthorized permission mutations are hitting enterprise ad accounts. Build us an automated AdSecOps sentinel that detects anomalies and quarantines tokens in real time...',
     description:
@@ -50,6 +55,10 @@ const PROJECTS = [
     role: 'Founder',
     scope: 'A practical roadmap for international university applicants',
     stack: 'Product design · Web · Admissions',
+    highlight: '10+ Student Admissions',
+    previewImage: '/img/simplify-roadmap.webp',
+    previewAlt: 'Simplify Portugal admission roadmap preview',
+    previewFit: 'cover' as const,
     brief:
       "International students applying to Portuguese universities are getting lost in DGES equivalences, visas, and NIF paperwork. Let's turn our 10+ successful MVP student admissions into a step-by-step interactive roadmap...",
     description:
@@ -70,6 +79,10 @@ const PROJECTS = [
     role: 'Co-Founder & Web Developer',
     scope: 'WordPress website, member directory & community onboarding',
     stack: 'WordPress · Member Directory · Community',
+    highlight: '20+ Members · Europe',
+    previewImage: '/img/nepalese-in-tech-home.webp',
+    previewAlt: 'Nepalese in Tech Europe homepage preview',
+    previewFit: 'cover' as const,
     brief:
       'Nepalese students, engineers, and founders across Europe need a shared home online. Build our first website on WordPress, showcase our founding members in a public directory, and let newcomers request to join the community...',
     description:
@@ -263,6 +276,23 @@ const CYCLIST_FRAMES = [
   '/img/cyclist/frame-3.png',
   '/img/cyclist/frame-4.png',
 ] as const;
+
+const STAGE_HIKER_FRAMES = [
+  '/img/hiker/frame-1.png',
+  '/img/hiker/frame-2.png',
+  '/img/hiker/frame-3.png',
+  '/img/hiker/frame-4.png',
+] as const;
+
+type StageChapter = 'hero' | 'works' | 'journey' | 'personal' | 'contact';
+
+const STAGE_CHAPTER_RANGES: Record<StageChapter, { from: number; to: number }> = {
+  hero: { from: 0, to: 5.2 },
+  works: { from: 6.2, to: 16.8 },
+  journey: { from: 18.6, to: 29.6 },
+  personal: { from: 31.8, to: 31.8 },
+  contact: { from: 31.8, to: 45.8 },
+};
 
 // Traditional Nepali / Tibetan Lungta prayer flag 5-element sequence (Sky, Air, Fire, Water, Earth)
 const HERO_FLAG_PALETTE = [
@@ -686,6 +716,9 @@ export function ScrollytellingPortfolio() {
   const [menuToggleRefs] = useState(() => [menuToggleRef]);
   const [videoPastHero, setVideoPastHero] = useState(false);
   const [greetingVisible, setGreetingVisible] = useState(true);
+  const [stageChapter, setStageChapter] = useState<StageChapter>('hero');
+  const stageChapterRef = useRef<StageChapter>('hero');
+  const stageHikerFrameRefs = useRef<Array<HTMLImageElement | null>>([]);
   const [hoveredMilestone, setHoveredMilestone] = useState<number | null>(null);
   const [runnerFacing, setRunnerFacing] = useState<'left' | 'right'>('right');
   const [briefProject, setBriefProject] = useState<Project | null>(null);
@@ -762,13 +795,61 @@ export function ScrollytellingPortfolio() {
 
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const resolveStage = (scrollY: number) => {
+      const vh = window.innerHeight || 900;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+      const clampedScroll = Math.max(0, Math.min(maxScroll, scrollY));
+      const triggerOffset = vh * 0.42;
+
+      const sectionStart = (el: HTMLElement | null, fallbackRatio: number) => {
+        if (!el) return maxScroll * fallbackRatio;
+        return Math.max(0, el.getBoundingClientRect().top + window.scrollY - triggerOffset);
+      };
+
+      const y0 = 0;
+      const y1 = Math.max(y0 + 1, sectionStart(worksSectionRef.current, 0.16));
+      const y2 = Math.max(y1 + 1, sectionStart(journeySectionRef.current, 0.38));
+      const y3 = Math.max(y2 + 1, sectionStart(personalSectionRef.current, 0.64));
+      const y4 = Math.max(y3 + 1, sectionStart(contactSectionRef.current, 0.82));
+      const y5 = Math.max(y4 + 1, maxScroll);
+
+      const segments: ReadonlyArray<{ chapter: StageChapter; start: number; end: number }> = [
+        { chapter: 'hero', start: y0, end: y1 },
+        { chapter: 'works', start: y1, end: y2 },
+        { chapter: 'journey', start: y2, end: y3 },
+        { chapter: 'personal', start: y3, end: y4 },
+        { chapter: 'contact', start: y4, end: y5 },
+      ];
+
+      const active = segments.find((seg) => clampedScroll <= seg.end) ?? segments[segments.length - 1];
+      const localProgress = Math.max(
+        0,
+        Math.min(1, (clampedScroll - active.start) / Math.max(1, active.end - active.start)),
+      );
+      const range = STAGE_CHAPTER_RANGES[active.chapter];
+      return {
+        chapter: active.chapter,
+        localProgress,
+        time: range.from + (range.to - range.from) * localProgress,
+      };
+    };
+
     const updateTarget = () => {
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = maxScroll > 0 ? window.scrollY / maxScroll : 0;
+      const stage = resolveStage(window.scrollY);
       const heroBounds = heroSectionRef.current?.getBoundingClientRect();
       if (!reducedMotion) {
-        targetTimeRef.current = getVideoTime(Math.max(0, Math.min(1, progress)));
+        targetTimeRef.current = stage.time;
       }
+      if (stage.chapter !== stageChapterRef.current) {
+        stageChapterRef.current = stage.chapter;
+        setStageChapter(stage.chapter);
+      }
+      const activeHikerFrame = reducedMotion
+        ? 0
+        : Math.floor(stage.localProgress * 10) % STAGE_HIKER_FRAMES.length;
+      stageHikerFrameRefs.current.forEach((img, index) => {
+        if (img) img.style.opacity = index === activeHikerFrame ? '1' : '0';
+      });
       setVideoPastHero(Boolean(heroBounds && heroBounds.bottom <= window.innerHeight * 0.36));
       setGreetingVisible(Boolean(heroBounds && heroBounds.bottom > 0));
     };
@@ -1094,8 +1175,8 @@ export function ScrollytellingPortfolio() {
 
     const applyOrbit = (angle: number, nowSec: number) => {
       const deckWidth = deck.clientWidth || 520;
-      const rx = Math.min(deckWidth * 0.28, 178);
-      const rz = Math.min(deckWidth * 0.22, 145);
+      const rx = Math.min(deckWidth * 0.36, 232);
+      const rz = Math.min(deckWidth * 0.26, 165);
       let closestIdx = 0;
       let bestDepth = -Infinity;
 
@@ -1114,19 +1195,22 @@ export function ScrollytellingPortfolio() {
 
         const x = sinT * rx;
         const z = cosT * rz;
-        const floatY = reducedMotion ? 0 : Math.sin(nowSec * 2.4 + i * 1.3) * 6;
-        const arcY = (1 - depthNorm) * -14 + floatY;
-        const rotY = -sinT * 28;
-        const rotZ = sinT * 4.2;
-        const scale = 0.72 + depthNorm * 0.28;
+        const floatY = reducedMotion ? 0 : Math.sin(nowSec * 2.2 + i * 1.3) * 5;
+        const arcY = (1 - depthNorm) * -18 + floatY;
+        const rotY = -sinT * 32;
+        const rotZ = sinT * 3.5;
+        const scale = 0.64 + depthNorm * 0.36;
         const zIndex = Math.round(depthNorm * 40) + 1;
-        const brightness = 0.74 + depthNorm * 0.26;
-        const opacity = 0.58 + depthNorm * 0.42;
+        const brightness = 0.52 + depthNorm * 0.48;
+        const opacity = 0.28 + Math.pow(depthNorm, 1.5) * 0.72;
+        const blur = depthNorm < 0.55 ? (0.55 - depthNorm) * 4 : 0;
 
         el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(1)}px, ${arcY.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
         el.style.zIndex = String(zIndex);
         el.style.opacity = opacity.toFixed(3);
-        el.style.filter = `brightness(${brightness.toFixed(3)})`;
+        el.style.filter = blur > 0.1
+          ? `brightness(${brightness.toFixed(3)}) blur(${blur.toFixed(2)}px)`
+          : `brightness(${brightness.toFixed(3)})`;
       }
 
       if (closestIdx !== frontCardRef.current) {
@@ -1148,7 +1232,7 @@ export function ScrollytellingPortfolio() {
           orbitAngleRef.current += delta * Math.min(1, dt * 11);
         }
       } else if (!reducedMotion && !orbitHoverRef.current && !orbitPausedRef.current) {
-        orbitAngleRef.current -= dt * 0.82;
+        orbitAngleRef.current -= dt * 0.58;
       }
 
       applyOrbit(orbitAngleRef.current, now / 1000);
@@ -1175,22 +1259,38 @@ export function ScrollytellingPortfolio() {
   }, [menuOpen, briefProject, activeProject, selectedEndorsement]);
 
   const menuToggle = (
-    <button
-      ref={menuToggleRef}
-      aria-expanded={menuOpen}
-      aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-      className={`menu-toggle ${menuOpen ? 'is-open' : ''}`}
-      onClick={() => setMenuOpen((open) => !open)}
-      type="button"
-    >
-      <span /><span />
-    </button>
+    <div className="floating-nav-controls">
+      <a
+        aria-label="Open Suprim Tamang CV PDF"
+        className="nav-cv-link"
+        href="/Suprim_Tamang_CV.pdf"
+        rel="noreferrer"
+        target="_blank"
+      >
+        CV <span aria-hidden="true">↗</span>
+      </a>
+      <button
+        ref={menuToggleRef}
+        aria-expanded={menuOpen}
+        aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        className={`menu-toggle ${menuOpen ? 'is-open' : ''}`}
+        onClick={() => setMenuOpen((open) => !open)}
+        type="button"
+      >
+        <span /><span />
+      </button>
+    </div>
   );
 
   const goToChapter = (id: string) => {
     setMenuOpen(false);
     // Wait for the menu to unmount so the scroll lock is released first.
     window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }));
+  };
+
+  const openMoreToLifeFromMenu = () => {
+    setMenuOpen(false);
+    window.requestAnimationFrame(() => setMoreToLifeOpen(true));
   };
 
   const closeProject = () => {
@@ -1297,7 +1397,7 @@ export function ScrollytellingPortfolio() {
         </div>
         <video
           aria-label="Clay animation of Suprim"
-          className="video-stage__video"
+          className={`video-stage__video ${stageChapter === 'personal' ? 'is-dimmed' : ''}`}
           disablePictureInPicture
           disableRemotePlayback
           muted
@@ -1307,6 +1407,41 @@ export function ScrollytellingPortfolio() {
           ref={videoRef}
           src={heroVideoSrc}
         />
+        <div
+          aria-hidden={stageChapter !== 'personal'}
+          className={`video-stage__hiker ${stageChapter === 'personal' ? 'is-active' : ''}`}
+        >
+          <svg aria-hidden="true" className="video-stage__hiker-ridge" fill="none" viewBox="0 0 420 120">
+            <path
+              d="M16 106 L82 46 L128 74 L198 18 L266 68 L322 36 L404 106"
+              stroke="rgba(203, 120, 29, 0.22)"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+            />
+            <path
+              d="M52 106 L124 58 L168 82 L242 32 L308 78 L368 106"
+              fill="rgba(229, 152, 56, 0.08)"
+            />
+          </svg>
+          <span aria-hidden="true" className="video-stage__hiker-shadow" />
+          <div className="video-stage__hiker-sprite">
+            {STAGE_HIKER_FRAMES.map((src, index) => (
+              <img
+                alt={index === 0 ? 'Claymation Suprim wearing a trekking backpack and holding a walking stick' : ''}
+                className="video-stage__hiker-frame"
+                decoding="async"
+                key={src}
+                loading="lazy"
+                ref={(el) => {
+                  stageHikerFrameRefs.current[index] = el;
+                }}
+                src={src}
+                style={{ opacity: index === 0 ? 1 : 0 }}
+              />
+            ))}
+          </div>
+        </div>
         <span className="video-stage__caption">A SMALL CLAY SELF-PORTRAIT <i /> LISBON, PT</span>
       </aside>
 
@@ -1316,7 +1451,7 @@ export function ScrollytellingPortfolio() {
           <div className="hero-copy">
             <div className="hero-introduction">
               <div className="hero-main-copy">
-                <h1><span>I love to <em>engineer</em></span><span><em>secure</em> systems &amp;</span><span>bridge gaps with</span><span><em>technology.</em></span></h1>
+                <h1><span>I love to <em>engineer</em></span><span><em>secure</em> systems &amp;</span><span>build tools people</span><span>actually <em>use.</em></span></h1>
                 <ScrollFillRule />
               </div>
             </div>
@@ -1330,25 +1465,45 @@ export function ScrollytellingPortfolio() {
           <div className="project-list">
             {PROJECTS.map((project) => (
               <article className="project-row" key={project.id}>
-                <h3>
-                  <button type="button" onClick={() => setActiveProject(project)}>
-                    <svg aria-hidden="true" width="27" height="22" viewBox="0 0 27 22">
-                      <path fill="#cb781d" d="M1 4Q1 1 4 1H10L14 5H23Q26 5 26 8V18Q26 21 23 21H4Q1 21 1 18Z" />
-                      <rect x="3" y="6" width="21" height="12" rx="1" fill="#fff5df" />
-                      <rect x="1" y="8" width="25" height="13" rx="3" fill="var(--clay-amber)" />
-                    </svg>
-                    {project.title}
-                  </button>
-                </h3>
-                <p>{project.summary}</p>
-                <div className="project-actions">
-                  <button type="button" aria-label={`View case study for ${project.title}`} onClick={() => setActiveProject(project)}>
-                    View case study <span aria-hidden="true">↗</span>
-                  </button>
-                  <button type="button" aria-label={`Read brief for ${project.title}`} onClick={() => setBriefProject(project)}>
-                    Read brief
-                  </button>
+                <div className="project-row__body">
+                  <div className="project-row__meta">
+                    <span className="project-row__badge">{project.highlight}</span>
+                    <span className="project-row__year">{project.year}</span>
+                  </div>
+                  <h3>
+                    <button type="button" onClick={() => setActiveProject(project)}>
+                      <svg aria-hidden="true" width="27" height="22" viewBox="0 0 27 22">
+                        <path fill="#cb781d" d="M1 4Q1 1 4 1H10L14 5H23Q26 5 26 8V18Q26 21 23 21H4Q1 21 1 18Z" />
+                        <rect x="3" y="6" width="21" height="12" rx="1" fill="#fff5df" />
+                        <rect x="1" y="8" width="25" height="13" rx="3" fill="var(--clay-amber)" />
+                      </svg>
+                      {project.title}
+                    </button>
+                  </h3>
+                  <p>{project.summary}</p>
+                  <span className="project-row__stack">{project.stack}</span>
+                  <div className="project-actions">
+                    <button type="button" aria-label={`View case study for ${project.title}`} onClick={() => setActiveProject(project)}>
+                      View case study <span aria-hidden="true">↗</span>
+                    </button>
+                    <button type="button" aria-label={`Read brief for ${project.title}`} onClick={() => setBriefProject(project)}>
+                      Read brief
+                    </button>
+                  </div>
                 </div>
+                <button
+                  aria-label={`Open ${project.title} case study preview`}
+                  className={`project-row__thumb project-row__thumb--${project.previewFit}`}
+                  onClick={() => setActiveProject(project)}
+                  type="button"
+                >
+                  <img
+                    alt={project.previewAlt}
+                    decoding="async"
+                    loading="lazy"
+                    src={project.previewImage}
+                  />
+                </button>
               </article>
             ))}
           </div>
@@ -1823,12 +1978,24 @@ export function ScrollytellingPortfolio() {
           <span className="menu-overlay__brand" id="menu-brand">SUPRIM TAMANG <i>®</i></span>
           <nav aria-label="Main navigation">
             {MENU_LINKS.map((chapter) => (
-              <button key={chapter.id} onClick={() => goToChapter(chapter.id)} type="button">
+              <button
+                className={chapter.action === 'more-to-life' ? 'menu-overlay__link--feature' : undefined}
+                key={chapter.id}
+                onClick={() => (
+                  chapter.action === 'more-to-life'
+                    ? openMoreToLifeFromMenu()
+                    : goToChapter(chapter.id)
+                )}
+                type="button"
+              >
                 <span>{chapter.number}</span>{chapter.label}<i>↗</i>
               </button>
             ))}
           </nav>
-          <span className="menu-overlay__footer">COMPUTER SCIENCE &amp; SYSTEMS ENGINEER · LISBON, PT</span>
+          <div className="menu-overlay__bottom">
+            <span className="menu-overlay__footer">COMPUTER SCIENCE &amp; SYSTEMS ENGINEER · LISBON, PT</span>
+            <a className="menu-overlay__cv" download href="/Suprim_Tamang_CV.pdf">Download CV ↗</a>
+          </div>
         </ModalLayer>
       )}
 
