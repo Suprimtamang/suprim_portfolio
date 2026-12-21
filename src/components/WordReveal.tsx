@@ -39,6 +39,7 @@ export function WordReveal({ as: Heading = 'h2', className, id, redactedWord, su
             return (
               <span
                 className={`word-reveal__word ${word === redactedWord ? 'word-reveal__word--redacted' : ''}`}
+                data-word={word}
                 key={`${index}-${word}`}
                 style={{ '--word-index': index } as CSSProperties}
               >

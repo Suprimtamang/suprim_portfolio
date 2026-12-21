@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { MattedVideo } from './MattedVideo';
 import { RevealOnScroll } from './RevealOnScroll';
 import { ScrollFillRule } from './ScrollFillRule';
 import { WordReveal } from './WordReveal';
@@ -6,6 +7,10 @@ import { useDialog } from '../hooks/useDialog';
 import { useScrollProgress } from '../hooks/useScrollProgress';
 import { primeVideosForScrubbing } from '../lib/video';
 import './ScrollytellingPortfolio.css';
+
+const MoreToLifeExperience = lazy(() => (
+  import('./MoreToLifeChapter').then((module) => ({ default: module.MoreToLifeExperience }))
+));
 
 const MENU_LINKS = [
   { id: 'chapter-works', label: 'WORKS', number: '01' },
@@ -17,6 +22,8 @@ const MENU_LINKS = [
 const PROJECTS = [
   {
     id: 'sajuro',
+    title: 'Sajuro',
+    summary: 'Helps security teams spot suspicious changes to Meta ad accounts and test how to block unauthorized access in a sandbox.',
     name: 'Sajuro — AdSecOps Sandbox',
     year: '2025',
     role: 'Security systems engineer',
@@ -36,6 +43,8 @@ const PROJECTS = [
   },
   {
     id: 'simplify',
+    title: 'Simplify',
+    summary: 'Guides international students through university applications in Portugal, from preparing documents to arranging a visa.',
     name: 'Simplify — Portugal Admission Guide',
     year: '2024–present',
     role: 'Founder',
@@ -53,44 +62,28 @@ const PROJECTS = [
     ],
   },
   {
-    id: 'vfs',
-    name: 'POSIX Virtual File System (C Kernel)',
-    year: '2025',
-    role: 'Systems engineer',
-    scope: 'A low-level filesystem simulation built from first principles',
-    stack: 'C · POSIX concepts · Inodes',
+    id: 'nepalese-in-tech',
+    title: 'Nepalese in Tech EU',
+    summary: 'Co-founded and built on WordPress with a directory of 6 featured members, join requests, and a growing network of 20+ people across Europe.',
+    name: 'Nepalese in Tech EU — Community Website',
+    year: '2026–present',
+    role: 'Co-Founder & Web Developer',
+    scope: 'WordPress website, member directory & community onboarding',
+    stack: 'WordPress · Member Directory · Community',
     brief:
-      'Design a custom low-level file system simulation in C from scratch—managing superblocks, inode tables, block bitmaps, and fs_ls / fs_write syscalls...',
+      'Nepalese students, engineers, and founders across Europe need a shared home online. Build our first website on WordPress, showcase our founding members in a public directory, and let newcomers request to join the community...',
     description:
-      'A compact virtual filesystem exploring the structures and operations beneath familiar file and directory commands.',
+      'A community website built on WordPress for Nepalese technologists in Europe—featuring a public directory of 6 members, a request-to-join flow, and an active community of 20+ people.',
     architecture: [
-      ['Superblock', 'Stores filesystem-wide capacity and layout information.'],
-      ['Inodes', 'Track file metadata and references to allocated data blocks.'],
-      ['Bitmaps', 'Represent available and allocated inode and data-block slots.'],
-      ['Syscalls', 'Exercise the filesystem through fs_ls and fs_write operations.'],
-    ],
-  },
-  {
-    id: 'ocaml',
-    name: 'OCaml Functional Interpreter',
-    year: '2025',
-    role: 'Language tooling engineer',
-    scope: 'A functional interpreter with static type inference',
-    stack: 'OCaml · AST · Hindley–Milner',
-    brief:
-      'Engineer a type-safe functional language interpreter and Hindley-Milner static type-checker from first principles in OCaml...',
-    description:
-      'A small language implementation that connects expression parsing, evaluation, and type inference into one readable pipeline.',
-    architecture: [
-      ['Syntax', 'Represent expressions as a compact abstract syntax tree.'],
-      ['Evaluate', 'Interpret expressions in an environment of bound values.'],
-      ['Infer', 'Unify type variables to derive Hindley–Milner type judgments.'],
+      ['WordPress Website', 'Designed and launched the initial Nepalese in Tech EU site on WordPress as a public hub for the community.'],
+      ['Member Directory', 'Added 6 featured member profiles highlighting students, engineers, analysts, and founders across Europe.'],
+      ['Join Requests', 'Created a straightforward path for prospective members to request to join the community and get listed in the directory.'],
+      ['Growing Network', 'Grew the community past 20+ members through peer connections, outreach, and practical tech initiatives.'],
     ],
   },
 ] as const;
 
 type Project = (typeof PROJECTS)[number];
-type ProjectId = Project['id'];
 
 const MILESTONES = [
   {
@@ -137,6 +130,8 @@ const MILESTONES = [
     detail: 'Worked with the Genio low-code platform.',
   },
   {
+    image: '/img/logo-nova-fct.png',
+    imageAlt: 'NOVA FCT logo',
     date: 'Feb 2024 – Present',
     organization: 'NOVA FCT',
     role: 'BSc Computer Science & Engineering',
@@ -156,24 +151,46 @@ const MILESTONE_QUIPS = [
 
 const PERSONAL_CARDS = [
   {
+    id: 'homes',
     title: 'Kathmandu (1,400m) ➔ Lisbon (0m)',
     caption: 'Nepali · English · Portuguese · Hindi',
     style: 'personal-card--portrait',
+    image: '/img/portrait.webp',
   },
   {
-    title: 'Talent & Community',
-    caption: 'Magma Studio @ NOVA FCT',
-    style: 'personal-card--magma',
+    id: 'youtube',
+    title: 'Stories on YouTube',
+    caption: 'Life in Portugal · Milestones · Guides',
+    style: 'personal-card--youtube',
+    image: '/img/youtube-channel.jpg',
   },
   {
+    id: 'house',
     title: 'Off-Screen Builder.',
     caption: 'Bought my first house at 22.',
     style: 'personal-card--terracotta',
+    image: '/img/home.webp',
   },
   {
+    id: 'pitch',
     title: 'Pitching Simplify',
     caption: 'Fundação Aga Khan Portugal',
     style: 'personal-card--pitch',
+    image: '/img/impulso-pitch.webp',
+  },
+  {
+    id: 'magma',
+    title: 'Talent & Community',
+    caption: 'Magma Studio @ NOVA FCT',
+    style: 'personal-card--magma',
+    image: '/img/magma-event.webp',
+  },
+  {
+    id: 'more-to-life',
+    title: 'There Is More to Life.',
+    caption: 'Himalayan bridge hike · 0:48 film · 4 memories',
+    style: 'personal-card--more-to-life',
+    image: '/img/himalayan-valley.jpg',
   },
 ] as const;
 
@@ -206,24 +223,78 @@ const ENDORSEMENTS = [
   },
 ] as const;
 
-/** Zig-zag rail through one node per milestone; the last node sits centred. */
-function milestoneNodeX(index: number, count: number) {
-  if (index === count - 1) return 50;
-  return index % 2 === 0 ? 38 : 62;
-}
+/** Build a smooth C1-continuous 3D rollercoaster cycling S-curve passing centered under every milestone medallion. */
+function buildRollercoasterPath(width: number, height: number, nodeYs: number[]) {
+  const cx = width * 0.5;
+  const swing = Math.max(30, Math.min(width * 0.34, 88));
+  const ys = nodeYs.length > 0
+    ? nodeYs
+    : Array.from({ length: MILESTONES.length }, (_, i) => ((i + 0.5) / MILESTONES.length) * height);
 
-function buildJourneyPath(count: number) {
-  const step = 100 / count;
-  const ys = Array.from({ length: count }, (_, index) => (index + 0.5) * step);
-  const xs = ys.map((_, index) => milestoneNodeX(index, count));
-  let d = `M50 0 C50 ${(ys[0] * 0.6).toFixed(2)} ${xs[0]} ${(ys[0] * 0.8).toFixed(2)} ${xs[0]} ${ys[0].toFixed(2)}`;
-  for (let index = 1; index < count; index += 1) {
-    d += ` S${xs[index]} ${(ys[index] - step * 0.3).toFixed(2)} ${xs[index]} ${ys[index].toFixed(2)}`;
+  const firstGap = ys.length > 1 ? ys[1] - ys[0] : height / Math.max(1, ys.length);
+  const entryX = cx + swing * 0.58;
+  const entryY = -12;
+  let d = `M${entryX.toFixed(1)} ${entryY.toFixed(1)} C${(cx + swing * 0.62).toFixed(1)} ${(ys[0] * 0.45).toFixed(1)} ${(cx + swing * 0.72).toFixed(1)} ${(ys[0] - firstGap * 0.08).toFixed(1)} ${cx.toFixed(1)} ${ys[0].toFixed(1)}`;
+
+  for (let i = 0; i < ys.length - 1; i += 1) {
+    const y0 = ys[i];
+    const y1 = ys[i + 1];
+    const dy = y1 - y0;
+    const side = i % 2 === 0 ? -1 : 1;
+    const bx = cx + side * swing;
+    const by = (y0 + y1) * 0.5;
+
+    d += ` C${(cx + side * swing * 0.72).toFixed(1)} ${(y0 + dy * 0.08).toFixed(1)} ${bx.toFixed(1)} ${(by - dy * 0.3).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+    d += ` C${bx.toFixed(1)} ${(by + dy * 0.3).toFixed(1)} ${(cx + side * swing * 0.72).toFixed(1)} ${(y1 - dy * 0.08).toFixed(1)} ${cx.toFixed(1)} ${y1.toFixed(1)}`;
   }
-  return `${d} S50 ${(100 - step * 0.2).toFixed(2)} 50 100`;
+
+  const lastY = ys[ys.length - 1];
+  const lastGap = ys.length > 1 ? ys[ys.length - 1] - ys[ys.length - 2] : firstGap;
+  const exitSide = (ys.length - 1) % 2 === 0 ? -1 : 1;
+  const exitY = height + 8;
+  d += ` C${(cx + exitSide * swing * 0.72).toFixed(1)} ${(lastY + lastGap * 0.08).toFixed(1)} ${(cx + exitSide * swing * 0.46).toFixed(1)} ${(lastY + (exitY - lastY) * 0.65).toFixed(1)} ${cx.toFixed(1)} ${exitY.toFixed(1)}`;
+
+  return d;
 }
 
-const JOURNEY_PATH = buildJourneyPath(MILESTONES.length);
+const CYCLIST_FRAMES = [
+  '/img/cyclist/frame-1.png',
+  '/img/cyclist/frame-2.png',
+  '/img/cyclist/frame-3.png',
+  '/img/cyclist/frame-4.png',
+] as const;
+
+// Traditional Nepali / Tibetan Lungta prayer flag 5-element sequence (Sky, Air, Fire, Water, Earth)
+const HERO_FLAG_PALETTE = [
+  { fill: '#35699A', ink: '#1B3B5A', border: 'rgba(27, 59, 90, 0.22)' },
+  { fill: '#F6F1E4', ink: '#5B5247', border: 'rgba(27, 26, 23, 0.2)' },
+  { fill: '#C64A32', ink: '#5E1D12', border: 'rgba(94, 29, 18, 0.22)' },
+  { fill: '#387D5A', ink: '#18422C', border: 'rgba(24, 66, 44, 0.22)' },
+  { fill: '#E3A93A', ink: '#6E4B0A', border: 'rgba(110, 75, 10, 0.22)' },
+] as const;
+
+const HERO_PRAYER_FLAGS = Array.from({ length: 13 }, (_, index) => {
+  const t = 0.02 + (index / 12) * 0.96;
+  // Quadratic Bezier cord anchored flush at top-left (0, 1) to top-right (600, 1)
+  const mt = 1 - t;
+  const x = 2 * mt * t * 300 + t * t * 600;
+  const y = mt * mt * 1 + 2 * mt * t * 34 + t * t * 1;
+  const dx = 2 * mt * 300 + 2 * t * 300;
+  const dy = 2 * mt * 33 + 2 * t * -33;
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const palette = HERO_FLAG_PALETTE[index % HERO_FLAG_PALETTE.length];
+  return {
+    x,
+    y,
+    angle,
+    delay: ((index * 0.35) % 2.2).toFixed(2),
+    ...palette,
+  };
+});
+
+const DEFAULT_TRAIL_WIDTH = 220;
+const DEFAULT_TRAIL_HEIGHT = 860;
+const DEFAULT_TRAIL_PATH = buildRollercoasterPath(DEFAULT_TRAIL_WIDTH, DEFAULT_TRAIL_HEIGHT, []);
 
 const mapHeroWidth = (progress: number) => 92 - 10 * Math.sin(Math.PI * progress);
 
@@ -242,6 +313,39 @@ const SAJURO_VIEWS = [
     id: 'appeals',
     label: 'Automated Client Communication & Appeals Pack',
     detail: 'Prepare a clear client update and supporting appeal materials.',
+  },
+] as const;
+
+const COMMUNITY_MEMBERS = [
+  {
+    name: 'Deepak (Max) Pal Thakuri',
+    role: 'Founder — DigiGurkhas, Byte.Media & Digital Loyalty Card',
+    location: 'Lisbon',
+  },
+  {
+    name: 'Suprim Tamang',
+    role: 'Computer Science student at NOVA FCT',
+    location: 'Lisbon',
+  },
+  {
+    name: 'Bishwojeet Bhattarai',
+    role: 'Data Analyst in BI & Analytics',
+    location: 'Lisbon',
+  },
+  {
+    name: 'Jangmu Sherpa',
+    role: 'Intercultural Mediator at AIMA',
+    location: 'Lisbon',
+  },
+  {
+    name: 'Aradhya Thapa',
+    role: 'BIM student in Business Administration',
+    location: 'Portugal',
+  },
+  {
+    name: 'Rushmita Shrestha',
+    role: 'Telecommunications & Informatics Engineering student at ULisboa – IST',
+    location: 'Lisbon',
   },
 ] as const;
 
@@ -336,12 +440,13 @@ function ProjectCaseStudy({
 }) {
   const [quarantined, setQuarantined] = useState(false);
   const [admissionStage, setAdmissionStage] = useState(0);
-  const [allocatedBlocks, setAllocatedBlocks] = useState<number[]>([]);
-  const [showTyped, setShowTyped] = useState(false);
+  const [selectedMemberIndex, setSelectedMemberIndex] = useState(1);
+  const [joinRequested, setJoinRequested] = useState(false);
   const stages = ['Discover', 'Prepare', 'Apply', 'Arrive'];
   const isSajuro = project.id === 'sajuro';
   const isSimplify = project.id === 'simplify';
-  const isVfs = project.id === 'vfs';
+  const isNepaleseInTech = project.id === 'nepalese-in-tech';
+  const selectedMember = COMMUNITY_MEMBERS[selectedMemberIndex];
 
   return (
     <ModalLayer className="portfolio-overlay portfolio-overlay--case" labelledBy="case-title" onScroll={onVideoScroll}>
@@ -434,10 +539,37 @@ function ProjectCaseStudy({
           </section>
         )}
 
+        {isNepaleseInTech && (
+          <section aria-label="Nepalese in Tech EU live website" className="simplify-showcase community-showcase">
+            <div className="project-preview__heading">
+              <div className="community-showcase__brand">
+                <img alt="Nepalese in Tech Europe logo" height={44} src="/img/logo-nepalese-in-tech.webp" width={44} />
+                <div>
+                  <p className="eyebrow">NEPALESE IN TECH EU · LIVE WEBSITE</p>
+                  <span>WordPress community hub &amp; public member directory</span>
+                </div>
+              </div>
+              <a
+                className="simplify-showcase__link"
+                href="https://nepaleseintecheu.com/members/"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                Visit members page ↗
+              </a>
+            </div>
+            <div className="community-showcase__stats">
+              <div><strong>WordPress</strong><span>Initial website build</span></div>
+              <div><strong>6 Profiles</strong><span>Featured on the site</span></div>
+              <div><strong>20+ Members</strong><span>Growing EU community</span></div>
+            </div>
+          </section>
+        )}
+
         <section aria-label="Interactive project preview" className="project-preview">
           <div className="project-preview__heading">
             <p className="eyebrow">INTERACTIVE PREVIEW</p>
-            <span>Illustrative demo · no live data</span>
+            <span>{isNepaleseInTech ? 'Member directory & join flow' : 'Illustrative demo · no live data'}</span>
           </div>
           {isSajuro && (
             <div className="simulator simulator--security">
@@ -470,259 +602,53 @@ function ProjectCaseStudy({
               <p className="simulator__note">Impulso Local pitch: make Portugal’s admissions journey easier to understand and act on.</p>
             </div>
           )}
-          {isVfs && (
-            <div className="simulator simulator--allocator">
-              <div className="inode-grid" aria-label="Inode block allocator">
-                {Array.from({ length: 20 }, (_, index) => (
+          {isNepaleseInTech && (
+            <div className="simulator simulator--community">
+              <div className="community-directory" aria-label="Featured community members">
+                {COMMUNITY_MEMBERS.map((member, index) => (
                   <button
-                    aria-label={`Block ${index + 1}${allocatedBlocks.includes(index) ? ', allocated' : ', free'}`}
-                    aria-pressed={allocatedBlocks.includes(index)}
-                    className={allocatedBlocks.includes(index) ? 'is-allocated' : ''}
-                    key={index}
-                    onClick={() => setAllocatedBlocks((blocks) => (
-                      blocks.includes(index) ? blocks.filter((block) => block !== index) : [...blocks, index]
-                    ))}
+                    aria-pressed={index === selectedMemberIndex}
+                    className={index === selectedMemberIndex ? 'is-selected' : ''}
+                    key={member.name}
+                    onClick={() => setSelectedMemberIndex(index)}
                     type="button"
-                  />
+                  >
+                    <span>0{index + 1} · {member.location}</span>
+                    <strong>{member.name}</strong>
+                  </button>
                 ))}
               </div>
-              <p>{allocatedBlocks.length} / 20 data blocks allocated · click a block to toggle it</p>
-            </div>
-          )}
-          {!isSajuro && !isSimplify && !isVfs && (
-            <div className="simulator simulator--interpreter">
-              <pre>{`let compose f g x = f (g x)\ncompose : ('b -> 'c) -> ('a -> 'b) -> 'a -> 'c`}</pre>
-              <button className="pill-button" onClick={() => setShowTyped((value) => !value)} type="button">
-                {showTyped ? 'Hide type inference' : 'Infer expression type'}
-              </button>
-              {showTyped && <p className="inferred-type">Type inferred: <code>(&apos;b → &apos;c) → (&apos;a → &apos;b) → &apos;a → &apos;c</code></p>}
+              <p className="community-directory__detail">
+                <strong>{selectedMember.name}</strong> — {selectedMember.role} ({selectedMember.location}).
+              </p>
+              <div className="community-directory__actions">
+                <button
+                  className={`pill-button ${joinRequested ? '' : 'pill-button--dark'}`}
+                  onClick={() => setJoinRequested((value) => !value)}
+                  type="button"
+                >
+                  {joinRequested ? 'Join request previewed ✓' : 'Preview join request →'}
+                </button>
+                <a
+                  className="community-directory__external"
+                  href="https://nepaleseintecheu.com/members/"
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  Open nepaleseintecheu.com/members ↗
+                </a>
+              </div>
+              <p className="simulator__note">
+                {joinRequested
+                  ? 'Request queued in this preview — on the live WordPress site, applicants join 20+ members across Europe.'
+                  : 'Select any of the 6 featured members or preview the community join flow.'}
+              </p>
             </div>
           )}
         </section>
       </article>
       <button className="back-to-works" onClick={onClose} type="button">← Back to Works</button>
     </ModalLayer>
-  );
-}
-
-interface MattedVideoProps {
-  ariaLabel: string;
-  autoPlay?: boolean;
-  canvasRef?: RefObject<HTMLCanvasElement | null>;
-  className: string;
-  loop?: boolean;
-  loopUntil?: number;
-  matteRef: RefObject<HTMLVideoElement | null>;
-  matteSrc: string;
-  paused?: boolean;
-  sourceRef: RefObject<HTMLVideoElement | null>;
-  sourceSrc: string;
-}
-
-function MattedVideo({
-  ariaLabel,
-  autoPlay = false,
-  canvasRef: externalCanvasRef,
-  className,
-  loop = false,
-  loopUntil,
-  matteRef,
-  matteSrc,
-  paused = false,
-  sourceRef,
-  sourceSrc,
-}: MattedVideoProps) {
-  const internalCanvasRef = useRef<HTMLCanvasElement>(null);
-  const canvasRef = externalCanvasRef ?? internalCanvasRef;
-
-  useEffect(() => {
-    const source = sourceRef.current;
-    const matte = matteRef.current;
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext('2d', { willReadFrequently: true });
-    const matteCanvas = document.createElement('canvas');
-    const matteContext = matteCanvas.getContext('2d', { willReadFrequently: true });
-
-    if (!source || !matte || !canvas || !context || !matteContext) {
-      console.error('Unable to initialize the transparent clay video canvas.');
-      return;
-    }
-
-    let frame = 0;
-    let visible = false;
-    let lastRenderedSourceTime = -1;
-    let lastRenderedMatteTime = -1;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-    const syncPlayback = () => {
-      if (!autoPlay) return;
-      if (!visible || paused || reducedMotion.matches) {
-        source.pause();
-        matte.pause();
-        return;
-      }
-
-      const playResults = [source.play(), matte.play()];
-      void Promise.allSettled(playResults).then((results) => {
-        results.forEach((result, index) => {
-          if (result.status === 'rejected' && visible && !paused && !reducedMotion.matches) {
-            const label = index === 0 ? 'running video' : 'running video matte';
-            console.error(`Unable to play the ${label} in the journey tracker.`, result.reason);
-          }
-        });
-      });
-    };
-
-    const draw = () => {
-      frame = 0;
-      if (!visible) return;
-
-      if (
-        source.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
-        && matte.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
-        && !source.seeking
-        && !matte.seeking
-        && Number.isFinite(source.duration)
-        && Number.isFinite(matte.duration)
-        && source.duration > 0
-        && matte.duration > 0
-        && Math.abs(source.currentTime / source.duration - matte.currentTime / matte.duration) < 0.025
-        && (
-          Math.abs(source.currentTime - lastRenderedSourceTime) > 0.001
-          || Math.abs(matte.currentTime - lastRenderedMatteTime) > 0.001
-        )
-      ) {
-        const width = matte.videoWidth;
-        const height = matte.videoHeight;
-        if (width > 0 && height > 0) {
-          if (canvas.width !== width || canvas.height !== height) {
-            canvas.width = matteCanvas.width = width;
-            canvas.height = matteCanvas.height = height;
-          }
-
-          context.drawImage(source, 0, 0, width, height);
-          const image = context.getImageData(0, 0, width, height);
-          matteContext.drawImage(matte, 0, 0, width, height);
-          const alpha = matteContext.getImageData(0, 0, width, height).data;
-          for (let pixel = 0; pixel < image.data.length; pixel += 4) {
-            image.data[pixel + 3] = alpha[pixel];
-          }
-          context.putImageData(image, 0, 0);
-          lastRenderedSourceTime = source.currentTime;
-          lastRenderedMatteTime = matte.currentTime;
-        }
-      }
-
-      frame = window.requestAnimationFrame(draw);
-    };
-
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible && frame === 0) {
-        frame = window.requestAnimationFrame(draw);
-      } else if (!visible && frame !== 0) {
-        window.cancelAnimationFrame(frame);
-        frame = 0;
-      }
-      syncPlayback();
-    });
-    observer.observe(canvas);
-    reducedMotion.addEventListener('change', syncPlayback);
-
-    return () => {
-      observer.disconnect();
-      reducedMotion.removeEventListener('change', syncPlayback);
-      if (autoPlay) {
-        source.pause();
-        matte.pause();
-      }
-      if (frame !== 0) window.cancelAnimationFrame(frame);
-    };
-  }, [autoPlay, canvasRef, matteRef, paused, sourceRef]);
-
-  useEffect(() => {
-    if (autoPlay) return;
-    const source = sourceRef.current;
-    const matte = matteRef.current;
-    if (!source || !matte) return;
-    return primeVideosForScrubbing([source, matte]);
-  }, [autoPlay, matteRef, sourceRef]);
-
-  useEffect(() => {
-    if (!autoPlay) return;
-    const source = sourceRef.current;
-    const matte = matteRef.current;
-    if (!source || !matte) return;
-
-    const synchronizeMatte = () => {
-      if (
-        loopUntil !== undefined
-        && source.readyState >= HTMLMediaElement.HAVE_METADATA
-        && source.currentTime >= loopUntil
-      ) {
-        source.currentTime = 0;
-        if (matte.readyState >= HTMLMediaElement.HAVE_METADATA) {
-          matte.currentTime = 0;
-        }
-        return;
-      }
-
-      if (
-        source.readyState < HTMLMediaElement.HAVE_METADATA
-        || matte.readyState < HTMLMediaElement.HAVE_METADATA
-        || source.seeking
-        || matte.seeking
-        || !Number.isFinite(source.duration)
-        || !Number.isFinite(matte.duration)
-        || source.duration <= 0
-        || matte.duration <= 0
-      ) return;
-
-      const progress = source.currentTime / source.duration;
-      const targetTime = progress * matte.duration;
-      if (Math.abs(matte.currentTime - targetTime) > 0.08) {
-        matte.currentTime = targetTime;
-      }
-    };
-
-    source.addEventListener('timeupdate', synchronizeMatte);
-    source.addEventListener('seeked', synchronizeMatte);
-    source.addEventListener('loadedmetadata', synchronizeMatte);
-    matte.addEventListener('loadedmetadata', synchronizeMatte);
-    synchronizeMatte();
-
-    return () => {
-      source.removeEventListener('timeupdate', synchronizeMatte);
-      source.removeEventListener('seeked', synchronizeMatte);
-      source.removeEventListener('loadedmetadata', synchronizeMatte);
-      matte.removeEventListener('loadedmetadata', synchronizeMatte);
-    };
-  }, [autoPlay, loopUntil, matteRef, sourceRef]);
-
-  return (
-    <>
-      <canvas aria-label={ariaLabel} className={className} ref={canvasRef} role="img" />
-      <video
-        aria-hidden="true"
-        className="journey-media-source"
-        loop={loop}
-        muted
-        playsInline
-        preload="auto"
-        ref={sourceRef}
-        src={sourceSrc}
-      />
-      <video
-        aria-hidden="true"
-        className="journey-media-source"
-        loop={loop}
-        muted
-        playsInline
-        preload="auto"
-        ref={matteRef}
-        src={matteSrc}
-      />
-    </>
   );
 }
 
@@ -739,10 +665,17 @@ export function ScrollytellingPortfolio() {
   const smoothedTimeRef = useRef(0);
   const journeyStageRef = useRef<HTMLDivElement>(null);
   const journeyListRef = useRef<HTMLDivElement>(null);
+  const journeyRailRef = useRef<HTMLDivElement>(null);
+  const milestoneDotRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const journeyPathRef = useRef<SVGPathElement>(null);
+  const [trailGeometry, setTrailGeometry] = useState({
+    width: DEFAULT_TRAIL_WIDTH,
+    height: DEFAULT_TRAIL_HEIGHT,
+    d: DEFAULT_TRAIL_PATH,
+  });
   const runnerRef = useRef<HTMLDivElement>(null);
-  const runnerVideoRef = useRef<HTMLVideoElement>(null);
-  const runnerMatteRef = useRef<HTMLVideoElement>(null);
+  const runnerShadowRef = useRef<HTMLSpanElement>(null);
+  const cyclistFrameRefs = useRef<Array<HTMLImageElement | null>>([]);
   const parachuteRef = useRef<HTMLVideoElement>(null);
   const parachuteMatteRef = useRef<HTMLVideoElement>(null);
   const parachuteCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -755,19 +688,22 @@ export function ScrollytellingPortfolio() {
   const [greetingVisible, setGreetingVisible] = useState(true);
   const [hoveredMilestone, setHoveredMilestone] = useState<number | null>(null);
   const [runnerFacing, setRunnerFacing] = useState<'left' | 'right'>('right');
-  const [expandedFolders, setExpandedFolders] = useState<Record<ProjectId, boolean>>({
-    sajuro: false,
-    simplify: false,
-    vfs: false,
-    ocaml: false,
-  });
   const [briefProject, setBriefProject] = useState<Project | null>(null);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const [selectedEndorsement, setSelectedEndorsement] = useState<(typeof ENDORSEMENTS)[number] | null>(null);
   const [frontCard, setFrontCard] = useState(0);
+  const [orbitPaused, setOrbitPaused] = useState(false);
+  const personalDeckRef = useRef<HTMLDivElement>(null);
+  const personalCardRefs = useRef<Array<HTMLElement | null>>([]);
+  const orbitAngleRef = useRef(0);
+  const orbitTargetRef = useRef<number | null>(null);
+  const orbitHoverRef = useRef(false);
+  const orbitPausedRef = useRef(false);
+  const frontCardRef = useRef(0);
   const [origin, setOrigin] = useState<'nepal' | 'portugal'>('nepal');
+  const [moreToLifeOpen, setMoreToLifeOpen] = useState(false);
   const [heroVideoSrc] = useState(() => (
-    window.matchMedia('(max-width: 640px)').matches ? '/media/clay-360.mp4' : '/media/clay-720.mp4'
+    window.matchMedia('(max-width: 640px)').matches ? '/media/clay-360-cream.mp4' : '/media/clay-720-cream.mp4'
   ));
 
   useScrollProgress(heroSectionRef, {
@@ -784,10 +720,8 @@ export function ScrollytellingPortfolio() {
     if (!aside || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      aside.classList.add('is-typing');
-      observer.unobserve(aside);
-    }, { threshold: 0.6 });
+      aside.classList.toggle('is-typing', entry.isIntersecting);
+    }, { threshold: 0.35 });
 
     observer.observe(aside);
     return () => observer.disconnect();
@@ -806,6 +740,21 @@ export function ScrollytellingPortfolio() {
   }, []);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('.section-glow-sweep'));
+    if (targets.length === 0) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        entry.target.classList.toggle('is-sweeping', entry.isIntersecting);
+      }
+    }, { threshold: 0.25 });
+
+    for (const target of targets) observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     return primeVideosForScrubbing([video]);
@@ -820,7 +769,7 @@ export function ScrollytellingPortfolio() {
       if (!reducedMotion) {
         targetTimeRef.current = getVideoTime(Math.max(0, Math.min(1, progress)));
       }
-      setVideoPastHero(progress >= 0.18);
+      setVideoPastHero(Boolean(heroBounds && heroBounds.bottom <= window.innerHeight * 0.36));
       setGreetingVisible(Boolean(heroBounds && heroBounds.bottom > 0));
     };
 
@@ -854,19 +803,59 @@ export function ScrollytellingPortfolio() {
   }, []);
 
   useEffect(() => {
+    const rail = journeyRailRef.current;
+    const journeyList = journeyListRef.current;
+    if (!rail || !journeyList) return;
+
+    const measureTrail = () => {
+      const railRect = rail.getBoundingClientRect();
+      if (railRect.width < 10 || railRect.height < 10) return;
+      const nodeYs = milestoneDotRefs.current
+        .map((dot) => {
+          if (!dot) return null;
+          const rect = dot.getBoundingClientRect();
+          return rect.top + rect.height * 0.5 - railRect.top;
+        })
+        .filter((y): y is number => y !== null);
+
+      const width = Math.round(railRect.width);
+      const height = Math.round(railRect.height);
+      const d = buildRollercoasterPath(width, height, nodeYs);
+      setTrailGeometry((prev) => (
+        prev.width === width && prev.height === height && prev.d === d
+          ? prev
+          : { width, height, d }
+      ));
+    };
+
+    const resizeObserver = new ResizeObserver(measureTrail);
+    resizeObserver.observe(rail);
+    resizeObserver.observe(journeyList);
+    window.addEventListener('resize', measureTrail);
+    measureTrail();
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', measureTrail);
+    };
+  }, []);
+
+  useEffect(() => {
+    const journeySection = journeySectionRef.current;
     const journeyStage = journeyStageRef.current;
     const journeyList = journeyListRef.current;
     const path = journeyPathRef.current;
     const runner = runnerRef.current;
+    const runnerShadow = runnerShadowRef.current;
     const parachute = parachuteRef.current;
     const parachuteMatte = parachuteMatteRef.current;
     const parachuteCanvas = parachuteCanvasRef.current;
     const credentials = credentialsRef.current;
-    if (!journeyStage || !journeyList || !path || !runner || !parachute || !parachuteMatte || !parachuteCanvas || !credentials) return;
+    if (!journeySection || !journeyStage || !journeyList || !path || !runner || !parachute || !parachuteMatte || !parachuteCanvas || !credentials) return;
 
-    const pathLength = path.getTotalLength();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame = 0;
+    let trailDir: 'left' | 'right' = 'left';
+    let lastFacing: 'left' | 'right' = 'left';
 
     const getScrollProgress = () => {
       const bounds = journeyList.getBoundingClientRect();
@@ -890,18 +879,136 @@ export function ScrollytellingPortfolio() {
 
     const updateCharacters = () => {
       frame = 0;
+      const listBounds = journeyList.getBoundingClientRect();
+      const readingPosition = window.innerHeight * 0.52;
       const progress = getScrollProgress();
       const stageBounds = journeyStage.getBoundingClientRect();
       const pathBounds = path.ownerSVGElement?.getBoundingClientRect();
       const credentialsBounds = credentials.getBoundingClientRect();
-      if (!pathBounds || pathBounds.width === 0 || pathBounds.height === 0 || stageBounds.width === 0) return;
+      const pathLength = path.getTotalLength();
+      if (!pathBounds || pathBounds.width === 0 || pathBounds.height === 0 || stageBounds.width === 0 || pathLength <= 0) return;
+
+      const scaleX = pathBounds.width / Math.max(1, trailGeometry.width);
+      const scaleY = pathBounds.height / Math.max(1, trailGeometry.height);
+
+      const entryPt = path.getPointAtLength(0);
+      const entryNextPt = path.getPointAtLength(Math.min(18, pathLength * 0.025));
+      const trailStartX = pathBounds.left - stageBounds.left + entryPt.x * scaleX;
+      const trailStartY = pathBounds.top - stageBounds.top + entryPt.y * scaleY;
+      const entryDxPx = (entryNextPt.x - entryPt.x) * scaleX;
+      const entryDyPx = (entryNextPt.y - entryPt.y) * scaleY;
+      const entryDir: 'left' | 'right' = entryDxPx < 0 ? 'left' : 'right';
+      const entrySlopeDeg = Math.max(-22, Math.min(22, Math.atan2(entryDyPx, Math.max(24, Math.abs(entryDxPx))) * (180 / Math.PI) * 0.36)) * (entryDir === 'right' ? 1 : -1);
+      const engineeringWord = journeySection.querySelector<HTMLElement>('[data-word="Engineering"]');
+
+      // True projectile launch from "ing" of "Engineering" onto the first trail curve:
+      // x(t) = x0 + dx * t,  y(t) = y0 + vy0 * t + 0.5 * g * t^2
+      if (!reducedMotion && engineeringWord && readingPosition < listBounds.top) {
+        const engRect = engineeringWord.getBoundingClientRect();
+        const launchX = engRect.left + engRect.width * 0.86 - stageBounds.left;
+        const launchY = engRect.top + engRect.height * 0.25 - stageBounds.top;
+        const launchTriggerY = engRect.top + engRect.height * 0.42;
+        const jumpSpan = Math.max(120, listBounds.top - launchTriggerY);
+        const t = Math.max(0, Math.min(1, (readingPosition - launchTriggerY) / jumpSpan));
+
+        const dx = trailStartX - launchX;
+        const dy = trailStartY - launchY;
+        const jumpDir: 'left' | 'right' = dx >= 0 ? 'right' : 'left';
+        const dirSign = jumpDir === 'right' ? 1 : -1;
+
+        trailDir = jumpDir;
+        if (trailDir !== lastFacing) {
+          lastFacing = trailDir;
+          setRunnerFacing(trailDir);
+        }
+
+        // Initial upward bunny-hop impulse vy0 (< 0 is up), with constant downward gravity g = 2*(dy - vy0)
+        const vy0 = -Math.max(38, Math.min(72, Math.abs(dx) * 0.36));
+        const halfG = dy - vy0;
+        const x = launchX + dx * t;
+        const y = launchY + vy0 * t + halfG * t * t;
+
+        // Instantaneous velocity vector (vx, vy) along the parabola
+        const vx = Math.max(45, Math.abs(dx));
+        const vy = vy0 + 2 * halfG * t;
+        const flightAngleDeg = Math.max(-16, Math.min(24, Math.atan2(vy, vx) * (180 / Math.PI) * 0.44)) * dirSign;
+
+        // Blend smoothly from level perch (0 deg at t=0) -> velocity tangent -> trail entry slope at t=1
+        const takeoffBlend = Math.min(1, t / 0.12);
+        const landingBlend = t > 0.82 ? (t - 0.82) / 0.18 : 0;
+        const smoothedLanding = landingBlend * landingBlend * (3 - 2 * landingBlend);
+        const rawPitch = flightAngleDeg * takeoffBlend;
+        const targetLandingPitch = jumpDir === entryDir ? entrySlopeDeg : Math.abs(entrySlopeDeg) * dirSign;
+        const pitchDeg = rawPitch + (targetLandingPitch - rawPitch) * smoothedLanding;
+
+        const airFrame = t <= 0.01
+          ? 0
+          : Math.floor(t * CYCLIST_FRAMES.length) % CYCLIST_FRAMES.length;
+        cyclistFrameRefs.current.forEach((img, idx) => {
+          if (img) img.style.opacity = idx === airFrame ? '1' : '0';
+        });
+
+        // Shadow lifts away smoothly while airborne (0 -> peak -> 1)
+        const airHeightNorm = Math.sin(Math.PI * t);
+        runnerPositionRef.current = { x, y };
+        path.style.strokeDashoffset = '1';
+        runner.style.opacity = '1';
+        runner.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -91%) rotateZ(${pitchDeg.toFixed(1)}deg)`;
+        if (runnerShadow) {
+          runnerShadow.style.opacity = String(Math.max(0, 1 - airHeightNorm * 1.15).toFixed(2));
+          runnerShadow.style.transform = `translateX(-50%) scale(${(1 - airHeightNorm * 0.55).toFixed(2)})`;
+        }
+        parachuteCanvas.style.opacity = '0';
+        return;
+      }
+
+      if (runnerShadow) {
+        runnerShadow.style.opacity = '1';
+        runnerShadow.style.transform = 'translateX(-50%) scale(1)';
+      }
 
       path.style.strokeDashoffset = String(1 - progress);
-      const point = path.getPointAtLength(progress * pathLength);
-      const x = pathBounds.left - stageBounds.left + (point.x / 100) * pathBounds.width;
-      const y = pathBounds.top - stageBounds.top + (point.y / 100) * pathBounds.height;
+      const dist = progress * pathLength;
+      const lookahead = Math.min(14, pathLength * 0.015);
+      const point = path.getPointAtLength(dist);
+      const prevPt = path.getPointAtLength(Math.max(0, dist - lookahead));
+      const nextPt = path.getPointAtLength(Math.min(pathLength, dist + lookahead));
+
+      const x = pathBounds.left - stageBounds.left + point.x * scaleX;
+      const y = pathBounds.top - stageBounds.top + point.y * scaleY;
       runnerPositionRef.current = { x, y };
-      runner.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+
+      // Follow exact screen-space 3D rollercoaster curve tangent for facing & banking
+      const dxPx = (nextPt.x - prevPt.x) * scaleX;
+      const dyPx = (nextPt.y - prevPt.y) * scaleY;
+      if (Math.abs(dxPx) > 1.5) {
+        trailDir = dxPx < 0 ? 'left' : 'right';
+      }
+      if (trailDir !== lastFacing) {
+        lastFacing = trailDir;
+        setRunnerFacing(trailDir);
+      }
+
+      // Sync 4-frame pedaling directly to trail distance traveled
+      const pedalIndex = Math.floor(progress * 42) % CYCLIST_FRAMES.length;
+      cyclistFrameRefs.current.forEach((img, idx) => {
+        if (img) img.style.opacity = idx === pedalIndex ? '1' : '0';
+      });
+
+      const horizRatio = Math.max(-1, Math.min(1, dxPx / Math.max(1, Math.hypot(dxPx, dyPx))));
+      const turnY = (1 - Math.abs(horizRatio)) * (trailDir === 'right' ? 20 : -20);
+      const rawSlopeDeg = Math.atan2(dyPx, Math.max(24, Math.abs(dxPx))) * (180 / Math.PI);
+      const slopeLean = Math.max(-22, Math.min(22, rawSlopeDeg * 0.36)) * (trailDir === 'right' ? 1 : -1);
+      const trailBounce = reducedMotion ? 0 : Math.abs(Math.sin(progress * Math.PI * 26)) * -2;
+      const landU = progress / 0.045;
+      const landSquash = !reducedMotion && progress < 0.045
+        ? Math.sin(landU * Math.PI) * (1 - landU * 0.4) * 0.11
+        : 0;
+      const scaleTransform = landSquash > 0.001
+        ? ` scale(${(1 + landSquash * 0.6).toFixed(3)}, ${(1 - landSquash).toFixed(3)})`
+        : '';
+
+      runner.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + trailBounce).toFixed(1)}px, 0) translate(-50%, -91%) perspective(520px) rotateY(${turnY.toFixed(1)}deg) rotateZ(${slopeLean.toFixed(1)}deg)${scaleTransform}`;
 
       if (reducedMotion) {
         runner.style.opacity = '1';
@@ -910,11 +1017,10 @@ export function ScrollytellingPortfolio() {
       }
 
       const pathEnd = path.getPointAtLength(pathLength);
-      const pathEndY = pathBounds.top - stageBounds.top + (pathEnd.y / 100) * pathBounds.height;
+      const pathEndY = pathBounds.top - stageBounds.top + pathEnd.y * scaleY;
       const credentialsLineY = credentialsBounds.top - stageBounds.top;
       const parachuteStartY = pathEndY + 18;
       const parachuteEndY = credentialsLineY - parachuteCanvas.getBoundingClientRect().height / 2;
-      const readingPosition = window.innerHeight * 0.52;
       const absoluteStartY = stageBounds.top + parachuteStartY;
       const absoluteEndY = stageBounds.top + parachuteEndY;
       const distance = Math.max(1, absoluteEndY - absoluteStartY);
@@ -959,6 +1065,99 @@ export function ScrollytellingPortfolio() {
       parachuteMatte.removeEventListener('loadedmetadata', scheduleUpdate);
       if (frame !== 0) window.cancelAnimationFrame(frame);
     };
+  }, [trailGeometry]);
+
+  useEffect(() => {
+    orbitPausedRef.current = orbitPaused;
+  }, [orbitPaused]);
+
+  const focusPersonalCard = (index: number) => {
+    const count = PERSONAL_CARDS.length;
+    const step = (Math.PI * 2) / count;
+    const current = orbitAngleRef.current;
+    // Card `index` is at front when (index * step + angle) ≡ 0 (mod 2π)
+    const desiredMod = -index * step;
+    const diff = Math.atan2(Math.sin(desiredMod - current), Math.cos(desiredMod - current));
+    orbitTargetRef.current = current + diff;
+    frontCardRef.current = index;
+    setFrontCard(index);
+  };
+
+  useEffect(() => {
+    const deck = personalDeckRef.current;
+    if (!deck) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const count = PERSONAL_CARDS.length;
+    const step = (Math.PI * 2) / count;
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const applyOrbit = (angle: number, nowSec: number) => {
+      const deckWidth = deck.clientWidth || 520;
+      const rx = Math.min(deckWidth * 0.28, 178);
+      const rz = Math.min(deckWidth * 0.22, 145);
+      let closestIdx = 0;
+      let bestDepth = -Infinity;
+
+      for (let i = 0; i < count; i += 1) {
+        const el = personalCardRefs.current[i];
+        if (!el) continue;
+        const theta = i * step + angle;
+        const sinT = Math.sin(theta);
+        const cosT = Math.cos(theta);
+        const depthNorm = (cosT + 1) * 0.5; // 0 (back) -> 1 (front)
+
+        if (cosT > bestDepth) {
+          bestDepth = cosT;
+          closestIdx = i;
+        }
+
+        const x = sinT * rx;
+        const z = cosT * rz;
+        const floatY = reducedMotion ? 0 : Math.sin(nowSec * 2.4 + i * 1.3) * 6;
+        const arcY = (1 - depthNorm) * -14 + floatY;
+        const rotY = -sinT * 28;
+        const rotZ = sinT * 4.2;
+        const scale = 0.72 + depthNorm * 0.28;
+        const zIndex = Math.round(depthNorm * 40) + 1;
+        const brightness = 0.74 + depthNorm * 0.26;
+        const opacity = 0.58 + depthNorm * 0.42;
+
+        el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(1)}px, ${arcY.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        el.style.zIndex = String(zIndex);
+        el.style.opacity = opacity.toFixed(3);
+        el.style.filter = `brightness(${brightness.toFixed(3)})`;
+      }
+
+      if (closestIdx !== frontCardRef.current) {
+        frontCardRef.current = closestIdx;
+        setFrontCard(closestIdx);
+      }
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (orbitTargetRef.current !== null) {
+        const delta = orbitTargetRef.current - orbitAngleRef.current;
+        if (Math.abs(delta) < 0.004) {
+          orbitAngleRef.current = orbitTargetRef.current;
+          orbitTargetRef.current = null;
+        } else {
+          orbitAngleRef.current += delta * Math.min(1, dt * 11);
+        }
+      } else if (!reducedMotion && !orbitHoverRef.current && !orbitPausedRef.current) {
+        orbitAngleRef.current -= dt * 0.82;
+      }
+
+      applyOrbit(orbitAngleRef.current, now / 1000);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    applyOrbit(orbitAngleRef.current, lastTime / 1000);
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
   }, []);
 
   useEffect(() => {
@@ -1024,11 +1223,78 @@ export function ScrollytellingPortfolio() {
   return (
     <div className="portfolio-shell">
       <aside aria-label="Claymation video" className={`video-stage ${videoPastHero ? 'is-scrolled' : ''} ${greetingVisible ? '' : 'is-greeting-hidden'}`}>
-        <p aria-label="Hi, Namaste, Olá" className="hero-greeting video-stage__greeting" ref={heroGreetingRef}>
-          <span>Hi</span>
-          <span>Namaste</span>
-          <span>Olá</span>
-        </p>
+        <div aria-hidden="true" className="hero-prayer-flags">
+          <svg className="hero-prayer-flags__svg" fill="none" viewBox="0 0 600 72">
+            <path className="hero-prayer-flags__cord" d="M 0 1 Q 300 34 600 1" />
+            {HERO_PRAYER_FLAGS.map((flag, index) => (
+              <g
+                key={index}
+                transform={`translate(${flag.x.toFixed(1)}, ${flag.y.toFixed(1)}) rotate(${flag.angle.toFixed(1)})`}
+              >
+                <g
+                  className="hero-prayer-flags__cloth"
+                  style={{ '--flag-delay': `${flag.delay}s` } as CSSProperties}
+                >
+                  <path
+                    d="M -15 0 L 15 0 L 14.1 29 Q 0 30.8 -14.5 28.4 Z"
+                    fill={flag.fill}
+                    stroke={flag.border}
+                    strokeWidth="0.9"
+                  />
+                  {/* Woodblock Lungta border, four-dignity corner dots, wind-horse emblem & mantra lines */}
+                  <rect
+                    height="20"
+                    opacity="0.24"
+                    rx="1"
+                    stroke={flag.ink}
+                    strokeWidth="0.7"
+                    width="22"
+                    x="-11"
+                    y="4.2"
+                  />
+                  <circle cx="-8.2" cy="7" fill={flag.ink} opacity="0.28" r="0.9" />
+                  <circle cx="8.2" cy="7" fill={flag.ink} opacity="0.28" r="0.9" />
+                  <circle cx="-8.2" cy="21.4" fill={flag.ink} opacity="0.28" r="0.9" />
+                  <circle cx="8.2" cy="21.4" fill={flag.ink} opacity="0.28" r="0.9" />
+                  <circle cx="0" cy="12" fill="none" opacity="0.3" r="3.2" stroke={flag.ink} strokeWidth="0.8" />
+                  <path
+                    d="M -6.5 17.6 H 6.5 M -5.2 20.2 H 5.2"
+                    opacity="0.26"
+                    stroke={flag.ink}
+                    strokeLinecap="round"
+                    strokeWidth="0.8"
+                  />
+                </g>
+              </g>
+            ))}
+          </svg>
+        </div>
+        <div className="hero-welcome">
+          <img
+            alt=""
+            aria-hidden="true"
+            className="hero-mountain__img"
+            decoding="async"
+            fetchPriority="high"
+            src="/img/hero-himalaya.png"
+          />
+          <p aria-label="Hi, Namaste, Olá" className="hero-greeting video-stage__greeting" ref={heroGreetingRef}>
+            <span className="hero-greeting__word hero-greeting__word--hi">
+              <span className="hero-greeting__text">Hi</span>
+              <span aria-hidden="true" className="hero-greeting__meta">EN</span>
+            </span>
+            <span aria-hidden="true" className="hero-greeting__sep">✦</span>
+            <span className="hero-greeting__word hero-greeting__word--namaste">
+              <span className="hero-greeting__text">Namaste</span>
+              <span aria-hidden="true" className="hero-greeting__meta">नमस्ते</span>
+            </span>
+            <span aria-hidden="true" className="hero-greeting__sep">✦</span>
+            <span className="hero-greeting__word hero-greeting__word--ola">
+              <span className="hero-greeting__text">Olá</span>
+              <span aria-hidden="true" className="hero-greeting__meta">PT</span>
+            </span>
+          </p>
+        </div>
         <video
           aria-label="Clay animation of Suprim"
           className="video-stage__video"
@@ -1036,7 +1302,7 @@ export function ScrollytellingPortfolio() {
           disableRemotePlayback
           muted
           playsInline
-          poster="/media/clay-poster.webp"
+          poster="/media/clay-poster-cream.jpg"
           preload="auto"
           ref={videoRef}
           src={heroVideoSrc}
@@ -1050,7 +1316,7 @@ export function ScrollytellingPortfolio() {
           <div className="hero-copy">
             <div className="hero-introduction">
               <div className="hero-main-copy">
-                <h1><span>I <em>engineer</em></span><span><em>secure</em> systems &amp;</span><span>bridge gaps with</span><span><em>technology.</em></span></h1>
+                <h1><span>I love to <em>engineer</em></span><span><em>secure</em> systems &amp;</span><span>bridge gaps with</span><span><em>technology.</em></span></h1>
                 <ScrollFillRule />
               </div>
             </div>
@@ -1060,44 +1326,36 @@ export function ScrollytellingPortfolio() {
         <section className="story-section story-works" id="chapter-works" ref={worksSectionRef}>
           <WordReveal className="section-title" text="Works" suffix="." />
           <ScrollFillRule />
-          <p className="section-intro">A few systems, ideas, and useful things built from the ground up.</p>
-          <div className="section-index"><span>01 / SELECTED WORK</span><span>OPEN A FILE ↗</span></div>
-          <div aria-label="Project file tree" className="file-tree">
-            {PROJECTS.map((project, index) => (
-              <RevealOnScroll
-                className={`file-tree__folder ${expandedFolders[project.id] ? 'is-open' : ''}`}
-                delay={index * 60}
-                key={project.id}
-              >
-                <button
-                  aria-expanded={expandedFolders[project.id]}
-                  className="file-tree__folder-button"
-                  onClick={() => setExpandedFolders((folders) => ({ ...folders, [project.id]: !folders[project.id] }))}
-                  type="button"
-                >
-                  <span className="file-tree__icon" aria-hidden="true">📁</span>
-                  <span className="file-tree__folder-name">{project.name}</span>
-                  <span className="file-tree__number">0{index + 1}</span>
-                  <span aria-hidden="true" className="file-tree__chevron">↗</span>
-                </button>
-                {expandedFolders[project.id] && (
-                  <div className="file-tree__children">
-                    <button onClick={() => setBriefProject(project)} type="button">
-                      <span className="file-tree__icon" aria-hidden="true">📄</span> brief
-                    </button>
-                    <button onClick={() => setActiveProject(project)} type="button">
-                      <span className="file-tree__icon" aria-hidden="true">📄</span> Project
-                    </button>
-                  </div>
-                )}
-              </RevealOnScroll>
+          <div className="section-index"><span className="section-glow-sweep">01 / SELECTED WORK</span><span>{String(PROJECTS.length).padStart(2, '0')} PROJECTS</span></div>
+          <div className="project-list">
+            {PROJECTS.map((project) => (
+              <article className="project-row" key={project.id}>
+                <h3>
+                  <button type="button" onClick={() => setActiveProject(project)}>
+                    <svg aria-hidden="true" width="27" height="22" viewBox="0 0 27 22">
+                      <path fill="#cb781d" d="M1 4Q1 1 4 1H10L14 5H23Q26 5 26 8V18Q26 21 23 21H4Q1 21 1 18Z" />
+                      <rect x="3" y="6" width="21" height="12" rx="1" fill="#fff5df" />
+                      <rect x="1" y="8" width="25" height="13" rx="3" fill="var(--clay-amber)" />
+                    </svg>
+                    {project.title}
+                  </button>
+                </h3>
+                <p>{project.summary}</p>
+                <div className="project-actions">
+                  <button type="button" aria-label={`View case study for ${project.title}`} onClick={() => setActiveProject(project)}>
+                    View case study <span aria-hidden="true">↗</span>
+                  </button>
+                  <button type="button" aria-label={`Read brief for ${project.title}`} onClick={() => setBriefProject(project)}>
+                    Read brief
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
-          <p className="file-tree__hint">CLICK ANY FOLDER TO EXPLORE ITS FILES</p>
         </section>
 
         <section className="story-section story-journey" id="chapter-journey" ref={journeySectionRef}>
-          <div className="section-index"><span>02 / THE LONG WAY ROUND</span><span>NEPAL ↔ PORTUGAL</span></div>
+          <div className="section-index"><span className="section-glow-sweep">02 / THE LONG WAY ROUND</span><span>NEPAL ↔ PORTUGAL</span></div>
           <WordReveal className="section-title" text={'The Engineering\nJourney'} suffix="." />
           <ScrollFillRule />
           <div className="journey-stage" ref={journeyStageRef}>
@@ -1106,26 +1364,119 @@ export function ScrollytellingPortfolio() {
               ref={journeyListRef}
               style={{ '--milestone-count': MILESTONES.length } as CSSProperties}
             >
-              <div aria-hidden="true" className="journey-rail">
-                <svg className="journey-list__path" fill="none" preserveAspectRatio="none" viewBox="0 0 100 100">
-                  <path d={JOURNEY_PATH} pathLength="1" ref={journeyPathRef} />
+              <div aria-hidden="true" className="journey-rail" ref={journeyRailRef}>
+                <svg
+                  className="journey-list__path"
+                  fill="none"
+                  overflow="visible"
+                  viewBox={`0 0 ${trailGeometry.width} ${trailGeometry.height}`}
+                >
+                  <defs>
+                    <filter id="clay-trail-shadow" x="-30%" y="-10%" width="160%" height="120%">
+                      <feGaussianBlur stdDeviation="5.5" />
+                    </filter>
+                    <linearGradient id="clay-trail-wall" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#5a2e11" />
+                      <stop offset="50%" stopColor="#80471f" />
+                      <stop offset="100%" stopColor="#552a0e" />
+                    </linearGradient>
+                    <linearGradient id="clay-trail-rim" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#df8c42" />
+                      <stop offset="50%" stopColor="#ca7229" />
+                      <stop offset="100%" stopColor="#e8a15c" />
+                    </linearGradient>
+                    <linearGradient id="clay-trail-bed" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#c97a37" />
+                      <stop offset="50%" stopColor="#dd9754" />
+                      <stop offset="100%" stopColor="#ba6c2b" />
+                    </linearGradient>
+                    <linearGradient id="clay-trail-glow" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#fff3dc" />
+                      <stop offset="100%" stopColor="#f9cf8d" />
+                    </linearGradient>
+                  </defs>
+                  {/* 1. Ambient cast shadow on warm cream paper */}
+                  <path
+                    className="journey-list__shadow"
+                    d={trailGeometry.d}
+                    filter="url(#clay-trail-shadow)"
+                    transform="translate(4, 14)"
+                  />
+                  {/* 2. Deep 3D extruded walnut/clay underside wall */}
+                  <path
+                    className="journey-list__wall-deep"
+                    d={trailGeometry.d}
+                    stroke="url(#clay-trail-wall)"
+                    transform="translate(0, 9)"
+                  />
+                  {/* 3. Mid terracotta extrusion bevel */}
+                  <path
+                    className="journey-list__wall-mid"
+                    d={trailGeometry.d}
+                    transform="translate(0, 4.5)"
+                  />
+                  {/* 4. Sculpted outer raised clay berms */}
+                  <path
+                    className="journey-list__rim"
+                    d={trailGeometry.d}
+                    stroke="url(#clay-trail-rim)"
+                  />
+                  {/* 5. Top clay specular edge highlight */}
+                  <path
+                    className="journey-list__rim-specular"
+                    d={trailGeometry.d}
+                    transform="translate(0, -1)"
+                  />
+                  {/* 6. Recessed U-channel inner shadow */}
+                  <path
+                    className="journey-list__trough"
+                    d={trailGeometry.d}
+                    transform="translate(0, 1.5)"
+                  />
+                  {/* 7. Smooth sculpted clay cycling track bed */}
+                  <path
+                    className="journey-list__bed"
+                    d={trailGeometry.d}
+                    stroke="url(#clay-trail-bed)"
+                  />
+                  {/* 8. Subtle wheel-path tread groove */}
+                  <path
+                    className="journey-list__groove"
+                    d={trailGeometry.d}
+                  />
+                  {/* 9. Live scroll-progress tire ribbon */}
+                  <path
+                    className="journey-list__active"
+                    d={trailGeometry.d}
+                    pathLength="1"
+                    ref={journeyPathRef}
+                    stroke="url(#clay-trail-glow)"
+                  />
                 </svg>
               </div>
               <div
+                aria-label="Claymation Suprim cycling along the engineering journey trail"
                 className={`journey-runner journey-runner--${runnerFacing} ${hoveredMilestone !== null ? 'is-paused' : ''}`}
                 ref={runnerRef}
+                role="img"
               >
-                <MattedVideo
-                  ariaLabel="Suprim running along the engineering journey"
-                  autoPlay
-                  className="journey-runner__video"
-                  loopUntil={6}
-                  matteRef={runnerMatteRef}
-                  matteSrc="/media/running-matte.mp4"
-                  paused={hoveredMilestone !== null}
-                  sourceRef={runnerVideoRef}
-                  sourceSrc="/media/running.mp4"
-                />
+                <span aria-hidden="true" className="journey-runner__shadow" ref={runnerShadowRef} />
+                <div className="journey-runner__sprite">
+                  {CYCLIST_FRAMES.map((src, index) => (
+                    <img
+                      alt=""
+                      className="journey-runner__frame"
+                      decoding="async"
+                      key={src}
+                      loading="lazy"
+                      ref={(el) => {
+                        cyclistFrameRefs.current[index] = el;
+                      }}
+                      src={src}
+                      style={{ opacity: index === 0 ? 1 : 0 }}
+                    />
+                  ))}
+                </div>
               </div>
               {MILESTONES.map((milestone, index) => (
                 <RevealOnScroll
@@ -1140,17 +1491,23 @@ export function ScrollytellingPortfolio() {
                   onMouseLeave={releaseMilestone}
                   style={{
                     gridRow: index + 1,
-                    '--milestone-node-offset': `${milestoneNodeX(index, MILESTONES.length) - 50}%`,
                   } as CSSProperties}
                   tabIndex={0}
                 >
                   <span className="milestone__node">
-                    <span className="milestone__dot">
-                      {'image' in milestone
-                        ? <img alt={milestone.imageAlt} src={milestone.image} />
-                        : 'monogram' in milestone
-                          ? <span className="milestone__monogram">{milestone.monogram}</span>
-                          : String(index + 1).padStart(2, '0')}
+                    <span
+                      className="milestone__dot"
+                      ref={(el) => {
+                        milestoneDotRefs.current[index] = el;
+                      }}
+                    >
+                      <span className="milestone__dot-inner">
+                        {'image' in milestone
+                          ? <img alt={milestone.imageAlt} decoding="async" loading="lazy" src={milestone.image} />
+                          : 'monogram' in milestone
+                            ? <span className="milestone__monogram">{milestone.monogram}</span>
+                            : String(index + 1).padStart(2, '0')}
+                      </span>
                     </span>
                   </span>
                   <div className="milestone__content">
@@ -1175,10 +1532,10 @@ export function ScrollytellingPortfolio() {
               matteRef={parachuteMatteRef}
               matteSrc="/media/parachute-matte.mp4"
               sourceRef={parachuteRef}
-              sourceSrc="/media/parachute.mp4"
+              sourceSrc="/media/parachute-red.mp4"
             />
             <div className="credentials" ref={credentialsRef}>
-              <span>CREDENTIALS &amp; STACK</span>
+              <span className="section-glow-sweep">CREDENTIALS &amp; STACK</span>
               <div className="credentials__badges">
                 {[
                   'Google Cloud Cybersecurity',
@@ -1202,47 +1559,92 @@ export function ScrollytellingPortfolio() {
         </section>
 
         <section className="story-section story-personal" id="chapter-personal" ref={personalSectionRef}>
-          <div className="section-index"><span>03 / OUTSIDE THE TERMINAL</span><span>THE HUMAN BIT</span></div>
-          <WordReveal className="section-title" redactedWord="Personal" text={'This Is Where It\nGets Personal'} suffix="." />
-          <ScrollFillRule />
-          <div aria-label="Personal cards; activate a card to bring it to the front" className="personal-deck">
+          <div className="section-index"><span className="section-glow-sweep">03 / OUTSIDE THE TERMINAL</span><span>THE HUMAN BIT</span></div>
+          <WordReveal className="section-title" redactedWord="Personal" text={'This Is Where It\nGets Personal'} />
+          <div className="personal-tagline">
+            <button
+              className="personal-tagline__trigger"
+              onClick={() => setMoreToLifeOpen(true)}
+              type="button"
+            >
+              <span>As There Is More to Life</span>
+              <span aria-hidden="true" className="personal-tagline__arrow">→</span>
+            </button>
+          </div>
+          <div
+            aria-label="Personal cards orbiting in 3D; hover to pause or activate a card to bring it forward"
+            className={`personal-deck ${orbitPaused ? 'is-paused' : ''}`}
+            onBlur={() => {
+              orbitHoverRef.current = false;
+            }}
+            onFocus={() => {
+              orbitHoverRef.current = true;
+            }}
+            onMouseEnter={() => {
+              orbitHoverRef.current = true;
+            }}
+            onMouseLeave={() => {
+              orbitHoverRef.current = false;
+            }}
+            ref={personalDeckRef}
+          >
+            {/* Subtle Doctor Strange golden-amber arcane orbital ring */}
+            <div aria-hidden="true" className="personal-deck__portal">
+              <svg className="personal-deck__rune personal-deck__rune--outer" fill="none" viewBox="0 0 360 360">
+                <circle cx="180" cy="180" r="168" stroke="rgba(229, 152, 56, 0.34)" strokeWidth="1.2" />
+                <circle cx="180" cy="180" r="154" stroke="rgba(229, 152, 56, 0.24)" strokeDasharray="6 8" strokeWidth="1.2" />
+                <rect x="61" y="61" width="238" height="238" stroke="rgba(229, 152, 56, 0.22)" strokeWidth="1" />
+                <rect x="61" y="61" width="238" height="238" stroke="rgba(229, 152, 56, 0.22)" strokeWidth="1" transform="rotate(45 180 180)" />
+              </svg>
+              <svg className="personal-deck__rune personal-deck__rune--inner" fill="none" viewBox="0 0 360 360">
+                <circle cx="180" cy="180" r="118" stroke="rgba(229, 152, 56, 0.3)" strokeDasharray="2 7" strokeWidth="1.4" />
+                <circle cx="180" cy="180" r="96" stroke="rgba(229, 152, 56, 0.18)" strokeWidth="1" />
+              </svg>
+            </div>
             {PERSONAL_CARDS.map((card, index) => {
               const offset = (index - frontCard + PERSONAL_CARDS.length) % PERSONAL_CARDS.length;
               const isFront = offset === 0;
+              const isMoreToLife = card.id === 'more-to-life';
+              const isHouse = card.id === 'house';
+              const isYouTube = card.id === 'youtube';
               return (
                 <article
                   aria-label={card.title}
                   className={`personal-card ${card.style} ${isFront ? 'is-front' : ''}`}
                   data-offset={offset}
-                  key={card.title}
+                  key={card.id}
                   onClick={() => {
-                    if (!isFront) setFrontCard(index);
+                    if (!isFront) focusPersonalCard(index);
+                    else if (isMoreToLife) setMoreToLifeOpen(true);
                   }}
                   onKeyDown={(event) => {
-                    if (!isFront && (event.key === 'Enter' || event.key === ' ')) {
-                      event.preventDefault();
-                      setFrontCard(index);
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      if (!isFront) {
+                        event.preventDefault();
+                        focusPersonalCard(index);
+                      } else if (isMoreToLife) {
+                        event.preventDefault();
+                        setMoreToLifeOpen(true);
+                      }
                     }
                   }}
-                  role={isFront ? undefined : 'button'}
-                  style={{
-                    zIndex: PERSONAL_CARDS.length - offset,
+                  ref={(el) => {
+                    personalCardRefs.current[index] = el;
                   }}
-                  tabIndex={isFront ? undefined : 0}
+                  role={!isFront || isMoreToLife ? 'button' : undefined}
+                  tabIndex={!isFront || isMoreToLife ? 0 : undefined}
                 >
-                  {index === 0 && <img alt="" decoding="async" loading="lazy" src="/img/portrait.webp" />}
-                  {index === 1 && <img alt="" decoding="async" loading="lazy" src="/img/magma-event.webp" />}
-                  {index === 2 && <img alt="" decoding="async" loading="lazy" src="/img/home.webp" />}
-                  {index === 3 && <img alt="" decoding="async" loading="lazy" src="/img/impulso-pitch.webp" />}
+                  <img alt="" decoding="async" loading="lazy" src={card.image} />
                   {!isFront && (
                     <span className="personal-card__activate">
-                      0{index + 1} / 04<br /><span>BRING FORWARD ↗</span>
+                      0{index + 1} / 0{PERSONAL_CARDS.length}<br />
+                      <span>{isMoreToLife ? 'MORE TO LIFE ↗' : isYouTube ? 'YOUTUBE ↗' : 'BRING FORWARD ↗'}</span>
                     </span>
                   )}
                   {isFront && (
-                    <div className={`personal-card__content ${index === 2 ? 'personal-card__content--home' : ''}`}>
-                      {index !== 2 && <span className="personal-card__number">0{index + 1} / 04</span>}
-                      {index === 0 && (
+                    <div className={`personal-card__content ${isHouse ? 'personal-card__content--home' : ''}`}>
+                      {!isHouse && <span className="personal-card__number">0{index + 1} / 0{PERSONAL_CARDS.length}</span>}
+                      {card.id === 'homes' && (
                         <div className="personal-experience personal-experience--passport">
                           <span className="experience-kicker">SAME BUILDER, TWO HOMES</span>
                           <button
@@ -1257,20 +1659,59 @@ export function ScrollytellingPortfolio() {
                           <span className="passport-languages">NEPALI · ENGLISH<br />PORTUGUESE · HINDI</span>
                         </div>
                       )}
-                      {index === 1 && (
+                      {card.id === 'youtube' && (
+                        <div className="personal-experience personal-experience--youtube">
+                          <span className="personal-card__pill personal-card__pill--youtube">
+                            <span aria-hidden="true" className="youtube-dot">▶</span> @suprimtamang3121
+                          </span>
+                          <div className="youtube-card__preview">
+                            <img alt="Suprim Tamang YouTube channel featuring videos on buying a house in Portugal at 22 and studying in Portugal" decoding="async" loading="lazy" src="/img/youtube-channel.jpg" />
+                          </div>
+                          <a
+                            className="youtube-card__cta"
+                            href="https://www.youtube.com/@suprimtamang3121"
+                            onClick={(event) => event.stopPropagation()}
+                            rel="noopener noreferrer"
+                            target="_blank"
+                          >
+                            Watch on YouTube ↗
+                          </a>
+                        </div>
+                      )}
+                      {card.id === 'magma' && (
                         <div className="personal-experience personal-experience--magma">
                           <span className="experience-kicker">TALENT &amp; COMMUNITY</span>
                           <span className="magma-card-label">Magma Studio<br />NOVA FCT</span>
                         </div>
                       )}
-                      {index === 2 && (
+                      {isHouse && (
                         <div className="personal-card__copy--home">
                           <span className="personal-card__pill">PHYSICAL CRAFTSMANSHIP</span>
                           <span className="personal-card__title">{card.title}</span>
                           <span className="personal-card__caption">{card.caption}</span>
                         </div>
                       )}
-                      {index !== 2 && (
+                      {isMoreToLife && (
+                        <div className="personal-experience personal-experience--more-to-life">
+                          <span className="personal-card__pill personal-card__pill--warm">INTERACTIVE CHAPTER · 0:48 FILM</span>
+                          <span aria-hidden="true" className="more-to-life-card__avatars">
+                            <img alt="" decoding="async" loading="lazy" src="/img/memories/trail-bike.jpg" />
+                            <img alt="" decoding="async" loading="lazy" src="/img/memories/ocean-horizon.jpg" />
+                            <img alt="" decoding="async" loading="lazy" src="/img/memories/birthday-sparklers.jpg" />
+                          </span>
+                          <button
+                            className="more-to-life-card__cta"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setMoreToLifeOpen(true);
+                            }}
+                            type="button"
+                          >
+                            Step outside the terminal →
+                          </button>
+                        </div>
+                      )}
+                      {!isHouse && (
                         <>
                           <span className="personal-card__title">{card.title}</span>
                           <span className="personal-card__caption">{card.caption}</span>
@@ -1282,11 +1723,20 @@ export function ScrollytellingPortfolio() {
               );
             })}
           </div>
-          <p className="deck-hint">TAP A CARD TO BRING IT FORWARD ↗</p>
+          <div className="deck-controls">
+            <p className="deck-hint">3D ORBIT · HOVER TO PAUSE · CLICK ANY CARD TO SUMMON</p>
+            <button
+              aria-pressed={orbitPaused}
+              className="deck-orbit-toggle"
+              onClick={() => setOrbitPaused((paused) => !paused)}
+              type="button"
+            >
+              {orbitPaused ? 'Resume orbit ↻' : 'Pause orbit ⏸'}
+            </button>
+          </div>
         </section>
 
         <section className="story-section story-contact" id="chapter-contact" ref={contactSectionRef}>
-          <div className="section-index"><span>04 / YOUR TURN</span><span>THE NEXT CHAPTER</span></div>
           <div className="contact-heading">
             <p className="eyebrow">That’s the short version.</p>
             <WordReveal as="h2" className="contact-heading__title" text={"You've Reached\nThe End"} suffix="." />
@@ -1297,7 +1747,7 @@ export function ScrollytellingPortfolio() {
           </div>
           <section aria-labelledby="endorsements-title" className="endorsements">
             <div className="endorsements__heading">
-              <p className="eyebrow">WORDS FROM PEOPLE I’VE WORKED WITH</p>
+              <p className="eyebrow section-glow-sweep">WORDS FROM PEOPLE I’VE WORKED WITH</p>
               <WordReveal as="h3" className="endorsements__title" id="endorsements-title" text="Endorsements" suffix="." />
             </div>
             <div className="endorsement-grid">
@@ -1394,7 +1844,7 @@ export function ScrollytellingPortfolio() {
             <p className="eyebrow">FULL RECOMMENDATION · {selectedEndorsement.date}</p>
             <h2 id="endorsement-dialog-title">{selectedEndorsement.name}</h2>
             <p className="endorsement-dialog__role">{selectedEndorsement.role}</p>
-            <img alt={`Screenshot of the original recommendation from ${selectedEndorsement.name}`} src={selectedEndorsement.image} />
+            <img alt={`Screenshot of the original recommendation from ${selectedEndorsement.name}`} decoding="async" loading="lazy" src={selectedEndorsement.image} />
             <blockquote>{selectedEndorsement.quote}</blockquote>
           </section>
         </ModalLayer>
@@ -1405,6 +1855,11 @@ export function ScrollytellingPortfolio() {
           onVideoScroll={syncVideoToProjectScroll}
           project={activeProject}
         />
+      )}
+      {moreToLifeOpen && (
+        <Suspense fallback={null}>
+          <MoreToLifeExperience onClose={() => setMoreToLifeOpen(false)} />
+        </Suspense>
       )}
     </div>
   );
