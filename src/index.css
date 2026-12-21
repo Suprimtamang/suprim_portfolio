@@ -7,11 +7,11 @@
 }
 
 :root {
-  --paper: #FFFFFF;
+  --paper: #FAF6EE;
   --ink: #1B1A17;
   --ink-soft: #55504A;
   --clay-amber: #E59838;
-  --hairline: rgba(27, 26, 23, 0.14);
+  --hairline: rgba(27, 26, 23, 0.13);
   color: var(--ink);
   color-scheme: light;
   background: var(--paper);
