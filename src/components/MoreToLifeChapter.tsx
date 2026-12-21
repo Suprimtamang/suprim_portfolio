@@ -145,21 +145,71 @@ function FilmModal({
     const video = videoRef.current;
     if (!video) return;
 
-    const seekAndPlay = () => {
-      if (Number.isFinite(video.duration) && initialStartTime > 0 && initialStartTime < video.duration) {
-        video.currentTime = initialStartTime;
-      }
+    let cancelled = false;
+    let hasSeeked = initialStartTime <= 0;
+
+    const startPlayback = () => {
+      if (cancelled) return;
       void video.play().catch(() => {
         // Fallback if browser requires explicit click on controls for unmuted playback.
       });
     };
 
-    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
-      seekAndPlay();
+    const applySeek = () => {
+      if (cancelled) return;
+      if (
+        !hasSeeked
+        && Number.isFinite(video.duration)
+        && initialStartTime > 0
+        && initialStartTime < video.duration
+      ) {
+        if (Math.abs(video.currentTime - initialStartTime) > 0.75) {
+          const onSeeked = () => {
+            hasSeeked = true;
+            startPlayback();
+          };
+          video.addEventListener('seeked', onSeeked, { once: true });
+          try {
+            video.currentTime = initialStartTime;
+          } catch {
+            video.removeEventListener('seeked', onSeeked);
+            startPlayback();
+          }
+          return;
+        }
+        hasSeeked = true;
+      }
+      startPlayback();
+    };
+
+    const onPlayGuard = () => {
+      if (
+        !hasSeeked
+        && Number.isFinite(video.duration)
+        && initialStartTime > 0
+        && initialStartTime < video.duration
+        && Math.abs(video.currentTime - initialStartTime) > 1.5
+      ) {
+        hasSeeked = true;
+        video.currentTime = initialStartTime;
+      }
+    };
+
+    video.addEventListener('play', onPlayGuard);
+
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      applySeek();
     } else {
-      video.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+      video.addEventListener('loadeddata', applySeek, { once: true });
+      video.addEventListener('canplay', applySeek, { once: true });
     }
-    return () => video.removeEventListener('loadedmetadata', seekAndPlay);
+
+    return () => {
+      cancelled = true;
+      video.removeEventListener('play', onPlayGuard);
+      video.removeEventListener('loadeddata', applySeek);
+      video.removeEventListener('canplay', applySeek);
+    };
   }, [initialStartTime]);
 
   return createPortal(
@@ -186,7 +236,7 @@ function FilmModal({
           playsInline
           preload="auto"
           ref={videoRef}
-          src={FILM_SRC}
+          src={initialStartTime > 0 ? `${FILM_SRC}#t=${initialStartTime}` : FILM_SRC}
         />
       </div>
     </div>,

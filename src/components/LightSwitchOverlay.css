@@ -178,28 +178,32 @@
 .light-switch-chain {
   position: fixed;
   z-index: 10001;
-  top: 21px;
-  right: 81px;
-  display: flex;
-  min-height: 47px;
-  align-items: flex-start;
+  right: 24px;
+  bottom: 22px;
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 8px;
-  border: 0;
-  color: #777;
-  background: transparent;
+  gap: 7px;
+  padding: 5px 13px 5px 10px;
+  border: 1px solid rgba(27, 26, 23, 0.14);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  background: rgba(250, 246, 238, 0.9);
+  box-shadow: 0 6px 20px rgba(27, 26, 23, 0.08);
+  backdrop-filter: blur(10px);
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: .08em;
   white-space: nowrap;
+  transition: border-color 180ms ease, color 180ms ease, background 180ms ease;
 }
 
 .light-switch-chain svg {
-  width: 15px;
-  height: 37px;
+  width: 14px;
+  height: 26px;
   overflow: visible;
 }
 
@@ -216,11 +220,22 @@
 }
 
 .light-switch-chain > span {
-  padding-top: 7px;
+  padding-top: 0;
 }
 
 .light-switch-chain.is-off {
+  border-color: rgba(216, 201, 158, 0.28);
   color: #d8c99e;
+  background: rgba(15, 15, 18, 0.78);
+}
+
+.light-switch-chain:hover {
+  border-color: rgba(229, 152, 56, 0.55);
+  color: var(--ink);
+}
+
+.light-switch-chain.is-off:hover {
+  color: #fff3cf;
 }
 
 .light-switch-chain:hover svg {
@@ -250,21 +265,21 @@
 
 @media (max-width: 640px) {
   .light-switch-chain {
-    top: 13px;
-    right: 61px;
-    min-height: 42px;
-    gap: 3px;
-    padding: 0 5px;
-    font-size: 7px;
+    right: 14px;
+    bottom: 14px;
+    min-height: 36px;
+    gap: 5px;
+    padding: 4px 10px 4px 8px;
+    font-size: 10px;
   }
 
   .light-switch-chain svg {
-    width: 12px;
-    height: 32px;
+    width: 11px;
+    height: 22px;
   }
 
   .light-switch-chain > span {
-    padding-top: 6px;
+    padding-top: 0;
   }
 
   .light-switch-handle {

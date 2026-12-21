@@ -26,6 +26,7 @@ export function LightSwitchOverlay() {
   const sequenceStartedRef = useRef(false);
 
   useEffect(() => {
+    if (lightsOn) return;
     let frame = 0;
     let previousTime = 0;
 
@@ -49,7 +50,7 @@ export function LightSwitchOverlay() {
 
     frame = window.requestAnimationFrame(animateCord);
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [lightsOn]);
 
   const playClick = () => {
     navigator.vibrate?.(12);
@@ -88,22 +89,6 @@ export function LightSwitchOverlay() {
     }, reducedMotion ? 50 : 1080);
   };
 
-  const toggleLights = () => {
-    if (lightsOn) {
-      window.sessionStorage.removeItem(STORAGE_KEY);
-      setLightsOn(false);
-      setFlickering(false);
-      sequenceStartedRef.current = false;
-      physicsRef.current.position = 0;
-      physicsRef.current.velocity = 0;
-      physicsRef.current.target = 0;
-      setPullDistance(0);
-      return;
-    }
-
-    turnLightsOn();
-  };
-
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (lightsOn || sequenceStartedRef.current) return;
     event.preventDefault();
@@ -131,19 +116,21 @@ export function LightSwitchOverlay() {
 
   return (
     <>
-      <button
-        aria-label={lightsOn ? 'Turn off the studio lights' : 'Turn on the studio lights'}
-        aria-pressed={lightsOn}
-        className={`light-switch-chain ${lightsOn ? 'is-on' : 'is-off'}`}
-        onClick={toggleLights}
-        type="button"
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 48">
-          <path d="M12 0v34" />
-          <circle cx="12" cy="39" r="4" />
-        </svg>
-        <span>💡 Lights {lightsOn ? 'On' : 'Off'}</span>
-      </button>
+      {!lightsOn && (
+        <button
+          aria-label="Turn on the studio lights"
+          aria-pressed={false}
+          className="light-switch-chain is-off"
+          onClick={turnLightsOn}
+          type="button"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 48">
+            <path d="M12 0v34" />
+            <circle cx="12" cy="39" r="4" />
+          </svg>
+          <span>💡 Lights Off</span>
+        </button>
+      )}
 
       <div
         aria-hidden={lightsOn}
