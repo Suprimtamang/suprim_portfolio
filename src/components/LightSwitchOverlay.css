@@ -29,11 +29,11 @@
 }
 
 .light-switch-overlay.is-flickering .light-switch-beam {
-  animation: light-switch-flicker 1.08s ease-out forwards;
+  animation: light-switch-flicker 0.78s ease-out forwards;
 }
 
 .light-switch-overlay.is-flickering .lamp-bulb {
-  animation: bulb-flicker 1.08s ease-out forwards;
+  animation: bulb-flicker 0.78s ease-out forwards;
 }
 
 .light-switch-lamp {
@@ -149,18 +149,43 @@
   white-space: nowrap;
 }
 
-.light-switch-prompt {
+.light-switch-identity {
   position: absolute;
-  top: min(67vh, 560px);
+  top: min(63vh, 520px);
   left: 50%;
-  margin: 0;
-  color: rgba(255, 255, 255, .58);
-  font-family: var(--font-body);
-  font-size: clamp(13px, 1.4vw, 17px);
-  font-weight: 350;
-  letter-spacing: .035em;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(90vw, 440px);
+  text-align: center;
   transform: translateX(-50%);
-  white-space: nowrap;
+}
+
+.light-switch-identity__name {
+  color: rgba(250, 246, 238, .92);
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+
+.light-switch-identity__role {
+  color: rgba(229, 152, 56, .82);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.light-switch-prompt {
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, .56);
+  font-family: var(--font-body);
+  font-size: clamp(13px, 1.3vw, 15px);
+  font-weight: 400;
+  letter-spacing: .02em;
 }
 
 .light-switch-status {
@@ -265,12 +290,13 @@
 
 @media (max-width: 640px) {
   .light-switch-chain {
+    top: max(14px, env(safe-area-inset-top));
     right: 14px;
-    bottom: 14px;
-    min-height: 36px;
+    bottom: auto;
+    min-height: 38px;
     gap: 5px;
-    padding: 4px 10px 4px 8px;
-    font-size: 10px;
+    padding: 6px 13px;
+    font-size: 11px;
   }
 
   .light-switch-chain svg {
@@ -286,9 +312,19 @@
     width: 76px;
   }
 
+  .light-switch-identity {
+    top: auto;
+    bottom: max(76px, 12vh);
+  }
+
   .light-switch-prompt {
-    top: 62vh;
-    font-size: 12px;
+    font-size: 13px;
+  }
+
+  .light-switch-status {
+    bottom: 24px;
+    font-size: 11px;
+    white-space: nowrap;
   }
 }
 

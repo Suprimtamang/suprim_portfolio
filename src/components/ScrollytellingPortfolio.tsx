@@ -1,9 +1,24 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ContactDispatch } from './ContactDispatch';
 import { MattedVideo } from './MattedVideo';
+import { BriefNote, EndorsementModal, ModalLayer, ProjectCaseStudy } from './PortfolioModals';
 import { RevealOnScroll } from './RevealOnScroll';
 import { ScrollFillRule } from './ScrollFillRule';
 import { WordReveal } from './WordReveal';
-import { useDialog } from '../hooks/useDialog';
+import {
+  CREDENTIALS_LIST,
+  CYCLIST_FRAMES,
+  ENDORSEMENTS,
+  MENU_LINKS,
+  MILESTONES,
+  PERSONAL_CARDS,
+  PROJECTS,
+  STAGE_CHAPTER_RANGES,
+  STAGE_HIKER_FRAMES,
+  type Endorsement,
+  type Project,
+  type StageChapter,
+} from '../data/portfolio';
 import { useScrollProgress } from '../hooks/useScrollProgress';
 import { primeVideosForScrubbing } from '../lib/video';
 import './ScrollytellingPortfolio.css';
@@ -11,230 +26,6 @@ import './ScrollytellingPortfolio.css';
 const MoreToLifeExperience = lazy(() => (
   import('./MoreToLifeChapter').then((module) => ({ default: module.MoreToLifeExperience }))
 ));
-
-const MENU_LINKS = [
-  { id: 'chapter-works', label: 'WORKS', number: '01', action: 'scroll' },
-  { id: 'chapter-journey', label: 'TIMELINE', number: '02', action: 'scroll' },
-  { id: 'chapter-personal', label: 'ABOUT ME', number: '03', action: 'scroll' },
-  { id: 'chapter-contact', label: 'CONTACT', number: '04', action: 'scroll' },
-  { id: 'more-to-life', label: 'THERE IS MORE TO LIFE', number: '05', action: 'more-to-life' },
-] as const;
-
-const PROJECTS = [
-  {
-    id: 'sajuro',
-    title: 'Sajuro',
-    summary: 'Helps security teams spot suspicious changes to Meta ad accounts and test how to block unauthorized access in a sandbox.',
-    name: 'Sajuro — AdSecOps Sandbox',
-    year: '2025',
-    role: 'Security systems engineer',
-    scope: 'Graph API anomaly detection and token quarantine',
-    stack: 'Java · Spring Boot · React',
-    highlight: 'AdSecOps · AES-256 + RLS',
-    previewImage: '/img/sajuro-dashboard.webp',
-    previewAlt: 'Sajuro Incident Response Portal dashboard preview',
-    previewFit: 'cover' as const,
-    brief:
-      'Hey Suprim, rogue Graph API tokens and unauthorized permission mutations are hitting enterprise ad accounts. Build us an automated AdSecOps sentinel that detects anomalies and quarantines tokens in real time...',
-    description:
-      'An interactive AdSecOps sandbox for inspecting suspicious Graph API activity and demonstrating how an anomalous token can be isolated.',
-    architecture: [
-      ['Perimeter Monitor', '@Scheduled 60s anomaly polling and webhook ingest for Meta Graph API v20.'],
-      ['Meta API Service', 'Rate-limited Graph API access and token lifecycle coordination.'],
-      ['Token Vault', 'AES-256-GCM encrypted token storage with automatic refresh.'],
-      ['Auth / JWT', 'Authenticated requests carry tenant context through the application.'],
-      ['PostgreSQL 16', 'Row-Level Security (RLS) scopes tenant data at the database layer.'],
-    ],
-  },
-  {
-    id: 'simplify',
-    title: 'Simplify',
-    summary: 'Guides international students through university applications in Portugal, from preparing documents to arranging a visa.',
-    name: 'Simplify — Portugal Admission Guide',
-    year: '2024–present',
-    role: 'Founder',
-    scope: 'A practical roadmap for international university applicants',
-    stack: 'Product design · Web · Admissions',
-    highlight: '10+ Student Admissions',
-    previewImage: '/img/simplify-roadmap.webp',
-    previewAlt: 'Simplify Portugal admission roadmap preview',
-    previewFit: 'cover' as const,
-    brief:
-      "International students applying to Portuguese universities are getting lost in DGES equivalences, visas, and NIF paperwork. Let's turn our 10+ successful MVP student admissions into a step-by-step interactive roadmap...",
-    description:
-      'A clearer route through the Portuguese university application process, informed by more than ten successful MVP student admissions.',
-    architecture: [
-      ['Discover', 'Understand goals, application windows, and target programs.'],
-      ['Prepare', 'Collect documents and map equivalence requirements.'],
-      ['Apply', 'Track submissions and university-specific next steps.'],
-      ['Arrive', 'Keep visa, NIF, and relocation actions in one roadmap.'],
-    ],
-  },
-  {
-    id: 'nepalese-in-tech',
-    title: 'Nepalese in Tech EU',
-    summary: 'Co-founded and built on WordPress with a directory of 6 featured members, join requests, and a growing network of 20+ people across Europe.',
-    name: 'Nepalese in Tech EU — Community Website',
-    year: '2026–present',
-    role: 'Co-Founder & Web Developer',
-    scope: 'WordPress website, member directory & community onboarding',
-    stack: 'WordPress · Member Directory · Community',
-    highlight: '20+ Members · Europe',
-    previewImage: '/img/nepalese-in-tech-home.webp',
-    previewAlt: 'Nepalese in Tech Europe homepage preview',
-    previewFit: 'cover' as const,
-    brief:
-      'Nepalese students, engineers, and founders across Europe need a shared home online. Build our first website on WordPress, showcase our founding members in a public directory, and let newcomers request to join the community...',
-    description:
-      'A community website built on WordPress for Nepalese technologists in Europe—featuring a public directory of 6 members, a request-to-join flow, and an active community of 20+ people.',
-    architecture: [
-      ['WordPress Website', 'Designed and launched the initial Nepalese in Tech EU site on WordPress as a public hub for the community.'],
-      ['Member Directory', 'Added 6 featured member profiles highlighting students, engineers, analysts, and founders across Europe.'],
-      ['Join Requests', 'Created a straightforward path for prospective members to request to join the community and get listed in the directory.'],
-      ['Growing Network', 'Grew the community past 20+ members through peer connections, outreach, and practical tech initiatives.'],
-    ],
-  },
-] as const;
-
-type Project = (typeof PROJECTS)[number];
-
-const MILESTONES = [
-  {
-    image: '/img/logo-quidgest.webp',
-    imageAlt: 'Quidgest logo',
-    imageFit: 'cover',
-    date: 'Dec 2026 — Present',
-    organization: 'Quidgest',
-    role: 'Brand Ambassador',
-    detail: 'Representing Quidgest and its Genio low-code platform to students and new talent.',
-  },
-  {
-    id: 'nepalese-in-tech',
-    image: '/img/logo-nepalese-in-tech.webp',
-    imageAlt: 'Nepalese in Tech Europe logo',
-    date: 'June 2026 — Present',
-    organization: 'Nepalese in Tech Europe',
-    role: 'Co-Founder & Community Builder',
-    detail: 'Building practical programs and AI for Everyone.',
-  },
-  {
-    monogram: 'S',
-    date: 'April 2025',
-    organization: 'Simplify',
-    role: 'Developer',
-    detail: 'Guided 10+ university admissions in the MVP.',
-  },
-  {
-    image: '/img/logo-teleperformance.webp',
-    imageAlt: 'Teleperformance logo',
-    date: 'Jul 2025 – Present',
-    organization: 'Teleperformance',
-    role: 'Tier-2 Enterprise Technical Support',
-    detail: 'Top performer resolving Meta Ads, Pixel and API issues for enterprise advertisers.',
-  },
-  
-   {
-    image: '/img/logo-quidgest.webp',
-    imageAlt: 'Quidgest logo',
-    imageFit: 'cover',
-    date: 'Aug 2024',
-    organization: 'Quidgest',
-    role: 'Full stack trainee',
-    detail: 'Worked with the Genio low-code platform.',
-  },
-  {
-    image: '/img/logo-nova-fct.png',
-    imageAlt: 'NOVA FCT logo',
-    date: 'Feb 2024 – Present',
-    organization: 'NOVA FCT',
-    role: 'BSc Computer Science & Engineering',
-    detail: 'Studying in Lisbon, Portugal.',
-  },
- 
-] as const;
-
-const MILESTONE_QUIPS = [
-  'Back where my first full-stack steps began.',
-  'Growing the community, one connection at a time.',
-  'Calm under pressure; pixels in their place.',
-  'Making the next step easier to find.',
-  'Still learning, still shipping.',
-  'First full-stack steps, built to last.',
-] as const;
-
-const PERSONAL_CARDS = [
-  {
-    id: 'homes',
-    title: 'Kathmandu (1,400m) ➔ Lisbon (0m)',
-    caption: 'Nepali · English · Portuguese · Hindi',
-    style: 'personal-card--portrait',
-    image: '/img/portrait.webp',
-  },
-  {
-    id: 'youtube',
-    title: 'Stories on YouTube',
-    caption: 'Life in Portugal · Milestones · Guides',
-    style: 'personal-card--youtube',
-    image: '/img/youtube-channel.jpg',
-  },
-  {
-    id: 'house',
-    title: 'Off-Screen Builder.',
-    caption: 'Bought my first house at 22.',
-    style: 'personal-card--terracotta',
-    image: '/img/home.webp',
-  },
-  {
-    id: 'pitch',
-    title: 'Pitching Simplify',
-    caption: 'Fundação Aga Khan Portugal',
-    style: 'personal-card--pitch',
-    image: '/img/impulso-pitch.webp',
-  },
-  {
-    id: 'magma',
-    title: 'Talent & Community',
-    caption: 'Magma Studio @ NOVA FCT',
-    style: 'personal-card--magma',
-    image: '/img/magma-event.webp',
-  },
-  {
-    id: 'more-to-life',
-    title: 'There Is More to Life.',
-    caption: 'Himalayan bridge hike · 0:48 film · 4 memories',
-    style: 'personal-card--more-to-life',
-    image: '/img/himalayan-valley.jpg',
-  },
-] as const;
-
-const ENDORSEMENTS = [
-  {
-    name: 'Joana Bogalho',
-    role: 'Operations Supervisor · Team Leader at Teleperformance',
-    date: 'April 20, 2026',
-    image: '/img/rec-joana-bogalho.webp',
-    quote:
-      'I had the pleasure of supervising Suprim for a significant period... He is a remarkably fast learner—curious, proactive, and always eager to refine his abilities... He developed strong expertise with Meta Pixel, Meta Ads, and the troubleshooting of complex advertising-related technical issues... calm problem-solving that makes him incredibly reliable in high-pressure situations.',
-  },
-  {
-    name: 'Alexandre Batalha',
-    role: 'Instructional Designer · Mentor at Quidgest',
-    date: 'January 26, 2025',
-    image: '/img/rec-alexandre-batalha.webp',
-    quote:
-      'Had the pleasure to deliver a Full-Stack Development training to Suprim... I was impressed by his enthusiasm and commitment to every task he undertook. Suprim is an exceptionally quick learner with a proactive, hands-on approach to problem-solving.',
-  },
-  {
-    name: 'Deepak Pal Thakuri',
-    role: 'Co-Founder · Digigurkhas, Byte.Media & Digital Loyalty Card.io',
-    date: 'November 1, 2026',
-    image: '/img/rec-deepak-pal-thakuri.webp',
-    preview:
-      'I highly recommend Suprim for any technical or operations-focused role. He is an exceptionally fast learner who consistently demonstrates a proactive, hands-on approach to problem-solving.',
-    quote:
-      'I highly recommend Suprim for any technical or operations-focused role. He is an exceptionally fast learner who consistently demonstrates a proactive, hands-on approach to problem-solving. Whether navigating CRM platforms, Help Desk software, or engaging with Full-Stack Development tasks, he masters new tools much faster than expected.\n\nSuprim is naturally curious and never hesitates to ask insightful questions or seek out knowledge from documentation and peers to continuously refine his abilities. His enthusiasm, commitment, and professional attitude make him a standout team member who elevates the work of those around him. With his proven adaptability across various environments—from technical support to digital marketing tools like Meta Ads—Suprim will undoubtedly be an invaluable asset to any organization fortunate enough to bring him on board.',
-  },
-] as const;
 
 /** Build a smooth C1-continuous 3D rollercoaster cycling S-curve passing centered under every milestone medallion. */
 function buildRollercoasterPath(width: number, height: number, nodeYs: number[]) {
@@ -270,416 +61,26 @@ function buildRollercoasterPath(width: number, height: number, nodeYs: number[])
   return d;
 }
 
-const CYCLIST_FRAMES = [
-  '/img/cyclist/frame-1.png',
-  '/img/cyclist/frame-2.png',
-  '/img/cyclist/frame-3.png',
-  '/img/cyclist/frame-4.png',
-] as const;
-
-const STAGE_HIKER_FRAMES = [
-  '/img/hiker/frame-1.png',
-  '/img/hiker/frame-2.png',
-  '/img/hiker/frame-3.png',
-  '/img/hiker/frame-4.png',
-] as const;
-
-type StageChapter = 'hero' | 'works' | 'journey' | 'personal' | 'contact';
-
-const STAGE_CHAPTER_RANGES: Record<StageChapter, { from: number; to: number }> = {
-  hero: { from: 0, to: 5.2 },
-  works: { from: 6.2, to: 16.8 },
-  journey: { from: 18.6, to: 29.6 },
-  personal: { from: 31.8, to: 31.8 },
-  contact: { from: 31.8, to: 45.8 },
-};
-
-// Traditional Nepali / Tibetan Lungta prayer flag 5-element sequence (Sky, Air, Fire, Water, Earth)
-const HERO_FLAG_PALETTE = [
-  { fill: '#35699A', ink: '#1B3B5A', border: 'rgba(27, 59, 90, 0.22)' },
-  { fill: '#F6F1E4', ink: '#5B5247', border: 'rgba(27, 26, 23, 0.2)' },
-  { fill: '#C64A32', ink: '#5E1D12', border: 'rgba(94, 29, 18, 0.22)' },
-  { fill: '#387D5A', ink: '#18422C', border: 'rgba(24, 66, 44, 0.22)' },
-  { fill: '#E3A93A', ink: '#6E4B0A', border: 'rgba(110, 75, 10, 0.22)' },
-] as const;
-
-const HERO_PRAYER_FLAGS = Array.from({ length: 13 }, (_, index) => {
-  const t = 0.02 + (index / 12) * 0.96;
-  // Quadratic Bezier cord anchored flush at top-left (0, 1) to top-right (600, 1)
-  const mt = 1 - t;
-  const x = 2 * mt * t * 300 + t * t * 600;
-  const y = mt * mt * 1 + 2 * mt * t * 34 + t * t * 1;
-  const dx = 2 * mt * 300 + 2 * t * 300;
-  const dy = 2 * mt * 33 + 2 * t * -33;
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const palette = HERO_FLAG_PALETTE[index % HERO_FLAG_PALETTE.length];
-  return {
-    x,
-    y,
-    angle,
-    delay: ((index * 0.35) % 2.2).toFixed(2),
-    ...palette,
-  };
-});
-
 const DEFAULT_TRAIL_WIDTH = 220;
 const DEFAULT_TRAIL_HEIGHT = 860;
 const DEFAULT_TRAIL_PATH = buildRollercoasterPath(DEFAULT_TRAIL_WIDTH, DEFAULT_TRAIL_HEIGHT, []);
 
-const mapHeroWidth = (progress: number) => 92 - 10 * Math.sin(Math.PI * progress);
-
-const SAJURO_VIEWS = [
-  {
-    id: 'identity',
-    label: 'Identity Points of Compromise',
-    detail: 'Investigate suspicious identities and the signals surrounding a compromise.',
-  },
-  {
-    id: 'audit',
-    label: 'Ad Infrastructure Audit',
-    detail: 'Review advertising infrastructure, identify risk, and track containment.',
-  },
-  {
-    id: 'appeals',
-    label: 'Automated Client Communication & Appeals Pack',
-    detail: 'Prepare a clear client update and supporting appeal materials.',
-  },
-] as const;
-
-const COMMUNITY_MEMBERS = [
-  {
-    name: 'Deepak (Max) Pal Thakuri',
-    role: 'Founder — DigiGurkhas, Byte.Media & Digital Loyalty Card',
-    location: 'Lisbon',
-  },
-  {
-    name: 'Suprim Tamang',
-    role: 'Computer Science student at NOVA FCT',
-    location: 'Lisbon',
-  },
-  {
-    name: 'Bishwojeet Bhattarai',
-    role: 'Data Analyst in BI & Analytics',
-    location: 'Lisbon',
-  },
-  {
-    name: 'Jangmu Sherpa',
-    role: 'Intercultural Mediator at AIMA',
-    location: 'Lisbon',
-  },
-  {
-    name: 'Aradhya Thapa',
-    role: 'BIM student in Business Administration',
-    location: 'Portugal',
-  },
-  {
-    name: 'Rushmita Shrestha',
-    role: 'Telecommunications & Informatics Engineering student at ULisboa – IST',
-    location: 'Lisbon',
-  },
-] as const;
-
-function getVideoTime(progress: number) {
-  const ranges = [
-    { start: 0, end: 0.18, from: 0, to: 6.2 },
-    { start: 0.18, end: 0.42, from: 6.2, to: 18.5 },
-    { start: 0.42, end: 0.66, from: 18.5, to: 31 },
-    { start: 0.66, end: 0.82, from: 31, to: 36.5 },
-    { start: 0.82, end: 1, from: 36.5, to: 47.5 },
-  ];
-  const range = ranges.find((item) => progress <= item.end) ?? ranges[ranges.length - 1];
-  const amount = Math.max(0, Math.min(1, (progress - range.start) / (range.end - range.start)));
-  return range.from + (range.to - range.from) * amount;
+function getInitialProjectFromUrl(): Project | null {
+  if (typeof window === 'undefined') return null;
+  const projectId = new URLSearchParams(window.location.search).get('project');
+  if (!projectId) return null;
+  return PROJECTS.find((item) => item.id === projectId) ?? null;
 }
 
-function ModalLayer({
-  children,
-  className,
-  extraFocusRefs,
-  labelledBy,
-  onBackdrop,
-  onScroll,
-}: {
-  children: ReactNode;
-  className: string;
-  labelledBy: string;
-  extraFocusRefs?: ReadonlyArray<RefObject<HTMLElement | null>>;
-  onBackdrop?: () => void;
-  onScroll?: (scrollTop: number) => void;
-}) {
-  const layerRef = useRef<HTMLDivElement>(null);
-  useDialog(layerRef, extraFocusRefs);
-  return (
-    <div
-      aria-labelledby={labelledBy}
-      aria-modal="true"
-      className={className}
-      onMouseDown={onBackdrop ? (event) => { if (event.target === event.currentTarget) onBackdrop(); } : undefined}
-      onScroll={onScroll ? (event) => onScroll(event.currentTarget.scrollTop) : undefined}
-      ref={layerRef}
-      role="dialog"
-      tabIndex={-1}
-    >
-      {children}
-    </div>
-  );
-}
-
-function BriefNote({ project, onClose }: { project: Project; onClose: () => void }) {
-  const [typedBrief, setTypedBrief] = useState(() => (
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? project.brief : ''
-  ));
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let index = 0;
-    const timer = window.setInterval(() => {
-      index += 1;
-      setTypedBrief(project.brief.slice(0, index));
-      if (index >= project.brief.length) window.clearInterval(timer);
-    }, 22);
-    return () => window.clearInterval(timer);
-  }, [project.brief]);
-
-  return (
-    <ModalLayer className="portfolio-overlay portfolio-overlay--paper" labelledBy="brief-title" onBackdrop={onClose}>
-      <section className="brief-note">
-        <button aria-label="Close brief" className="overlay-close" onClick={onClose} type="button">
-          ×
-        </button>
-        <span className="brief-note__eyebrow">INCOMING BRIEF · {project.year}</span>
-        <h2 id="brief-title">{project.name}</h2>
-        <p className="brief-note__copy">
-          {typedBrief}
-          <span aria-hidden="true" className="typing-caret" />
-        </p>
-        <span className="brief-note__signature">— The brief</span>
-      </section>
-    </ModalLayer>
-  );
-}
-
-function ProjectCaseStudy({
-  project,
-  onClose,
-  onVideoScroll,
-}: {
-  project: Project;
-  onClose: () => void;
-  onVideoScroll: (scrollTop: number) => void;
-}) {
-  const [quarantined, setQuarantined] = useState(false);
-  const [admissionStage, setAdmissionStage] = useState(0);
-  const [selectedMemberIndex, setSelectedMemberIndex] = useState(1);
-  const [joinRequested, setJoinRequested] = useState(false);
-  const stages = ['Discover', 'Prepare', 'Apply', 'Arrive'];
-  const isSajuro = project.id === 'sajuro';
-  const isSimplify = project.id === 'simplify';
-  const isNepaleseInTech = project.id === 'nepalese-in-tech';
-  const selectedMember = COMMUNITY_MEMBERS[selectedMemberIndex];
-
-  return (
-    <ModalLayer className="portfolio-overlay portfolio-overlay--case" labelledBy="case-title" onScroll={onVideoScroll}>
-      <article className="case-study">
-        <div className="case-study__topline">
-          <span>SELECTED WORK / {project.year}</span>
-          <button aria-label="Close case study" className="overlay-close" onClick={onClose} type="button">
-            ×
-          </button>
-        </div>
-        <p className="eyebrow">CASE STUDY · {project.stack}</p>
-        <h1 id="case-title">{project.name}</h1>
-        <p className="case-study__intro">{project.description}</p>
-
-        <div className="case-meta">
-          <div><span>ROLE</span><strong>{project.role}</strong></div>
-          <div><span>SCOPE</span><strong>{project.scope}</strong></div>
-          <div><span>YEAR</span><strong>{project.year}</strong></div>
-        </div>
-
-        <section className="case-section">
-          <p className="eyebrow">{isSajuro ? 'SYSTEM ARCHITECTURE' : 'HOW IT WORKS'}</p>
-          {isSajuro && (
-            <figure className="sajuro-architecture">
-              <img alt="Sajuro architecture: React dashboard connected to Spring Boot 3.3 sajuro-core, Meta Graph API v20, and PostgreSQL 16 with row-level security." src="/img/sajuro-architecture.webp" decoding="async" loading="lazy" />
-              <figcaption>SAJURO-CORE · SPRING BOOT 3.3 · TENANT-AWARE DEFENSE IN DEPTH</figcaption>
-            </figure>
-          )}
-          <div className="architecture-list">
-            {project.architecture.map(([label, detail], index) => (
-              <article className="architecture-step" key={label}>
-                <span>0{index + 1}</span>
-                <div><h2>{label}</h2><p>{detail}</p></div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {isSajuro && (
-          <section aria-label="Sajuro dashboard views" className="sajuro-dashboard">
-            <div className="project-preview__heading">
-              <div>
-                <p className="eyebrow">SAJURO INCIDENT RESPONSE PORTAL</p>
-                <span>Three response workspaces in one portal</span>
-              </div>
-            </div>
-            <img
-              alt="Sajuro Incident Response Portal showing the identity compromise, ad infrastructure audit and client appeals workspaces."
-              className="sajuro-dashboard__image"
-              decoding="async"
-              height={996}
-              loading="lazy"
-              src="/img/sajuro-dashboard.webp"
-              width={1800}
-            />
-            <ol className="sajuro-dashboard__views">
-              {SAJURO_VIEWS.map((view) => (
-                <li key={view.id}><strong>{view.label}</strong><span>{view.detail}</span></li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {isSimplify && (
-          <section aria-label="Simplify website screenshots and live app" className="simplify-showcase">
-            <div className="project-preview__heading">
-              <div>
-                <p className="eyebrow">SIMPLIFY · PORTUGAL ADMISSION GUIDE</p>
-                <span>Product screenshots</span>
-              </div>
-              <a
-                className="simplify-showcase__link"
-                href="https://portugal-admission-guide-app-production-y4byxb.laravel.cloud"
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                Visit the live app ↗
-              </a>
-            </div>
-            <div className="simplify-showcase__gallery">
-              <figure>
-                <img alt="Simplify Portugal Admission Guide page presenting its student guidance features." src="/img/simplify-guide.webp" decoding="async" loading="lazy" />
-                <figcaption>Portugal Admission Guide</figcaption>
-              </figure>
-              <figure>
-                <img alt="Simplify applicant roadmap interface with route eligibility guidance and application steps." src="/img/simplify-roadmap.webp" decoding="async" loading="lazy" />
-                <figcaption>Applicant roadmap</figcaption>
-              </figure>
-            </div>
-          </section>
-        )}
-
-        {isNepaleseInTech && (
-          <section aria-label="Nepalese in Tech EU live website" className="simplify-showcase community-showcase">
-            <div className="project-preview__heading">
-              <div className="community-showcase__brand">
-                <img alt="Nepalese in Tech Europe logo" height={44} src="/img/logo-nepalese-in-tech.webp" width={44} />
-                <div>
-                  <p className="eyebrow">NEPALESE IN TECH EU · LIVE WEBSITE</p>
-                  <span>WordPress community hub &amp; public member directory</span>
-                </div>
-              </div>
-              <a
-                className="simplify-showcase__link"
-                href="https://nepaleseintecheu.com/members/"
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                Visit members page ↗
-              </a>
-            </div>
-            <div className="community-showcase__stats">
-              <div><strong>WordPress</strong><span>Initial website build</span></div>
-              <div><strong>6 Profiles</strong><span>Featured on the site</span></div>
-              <div><strong>20+ Members</strong><span>Growing EU community</span></div>
-            </div>
-          </section>
-        )}
-
-        <section aria-label="Interactive project preview" className="project-preview">
-          <div className="project-preview__heading">
-            <p className="eyebrow">INTERACTIVE PREVIEW</p>
-            <span>{isNepaleseInTech ? 'Member directory & join flow' : 'Illustrative demo · no live data'}</span>
-          </div>
-          {isSajuro && (
-            <div className="simulator simulator--security">
-              <div><span className="status-dot" /> GRAPH API TOKEN <b>{quarantined ? 'QUARANTINED' : 'ANOMALY DETECTED'}</b></div>
-              <pre>{`Scope:     ads_management\nSource IP: unauthorized\nMutation:  permission change`}</pre>
-              <button className="pill-button pill-button--dark" onClick={() => setQuarantined((value) => !value)} type="button">
-                {quarantined ? 'Restore demo token' : 'Quarantine demo token'}
-              </button>
-            </div>
-          )}
-          {isSimplify && (
-            <div className="simulator simulator--admission">
-              <div className="admission-track">
-                {stages.map((stage, index) => (
-                  <button
-                    aria-current={index === admissionStage ? 'step' : undefined}
-                    className={index <= admissionStage ? 'is-complete' : ''}
-                    key={stage}
-                    onClick={() => setAdmissionStage(index)}
-                    type="button"
-                  >
-                    <span>0{index + 1}</span>{stage}
-                  </button>
-                ))}
-              </div>
-              <p><strong>{stages[admissionStage]}.</strong> Your next step is clearer when every requirement has a place.</p>
-              <button className="pill-button" onClick={() => setAdmissionStage((stage) => (stage + 1) % stages.length)} type="button">
-                Next stage →
-              </button>
-              <p className="simulator__note">Impulso Local pitch: make Portugal’s admissions journey easier to understand and act on.</p>
-            </div>
-          )}
-          {isNepaleseInTech && (
-            <div className="simulator simulator--community">
-              <div className="community-directory" aria-label="Featured community members">
-                {COMMUNITY_MEMBERS.map((member, index) => (
-                  <button
-                    aria-pressed={index === selectedMemberIndex}
-                    className={index === selectedMemberIndex ? 'is-selected' : ''}
-                    key={member.name}
-                    onClick={() => setSelectedMemberIndex(index)}
-                    type="button"
-                  >
-                    <span>0{index + 1} · {member.location}</span>
-                    <strong>{member.name}</strong>
-                  </button>
-                ))}
-              </div>
-              <p className="community-directory__detail">
-                <strong>{selectedMember.name}</strong> — {selectedMember.role} ({selectedMember.location}).
-              </p>
-              <div className="community-directory__actions">
-                <button
-                  className={`pill-button ${joinRequested ? '' : 'pill-button--dark'}`}
-                  onClick={() => setJoinRequested((value) => !value)}
-                  type="button"
-                >
-                  {joinRequested ? 'Join request previewed ✓' : 'Preview join request →'}
-                </button>
-                <a
-                  className="community-directory__external"
-                  href="https://nepaleseintecheu.com/members/"
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  Open nepaleseintecheu.com/members ↗
-                </a>
-              </div>
-              <p className="simulator__note">
-                {joinRequested
-                  ? 'Request queued in this preview — on the live WordPress site, applicants join 20+ members across Europe.'
-                  : 'Select any of the 6 featured members or preview the community join flow.'}
-              </p>
-            </div>
-          )}
-        </section>
-      </article>
-      <button className="back-to-works" onClick={onClose} type="button">← Back to Works</button>
-    </ModalLayer>
-  );
+function syncProjectUrl(projectId: string | null) {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (projectId) {
+    url.searchParams.set('project', projectId);
+  } else {
+    url.searchParams.delete('project');
+  }
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 export function ScrollytellingPortfolio() {
@@ -722,28 +123,17 @@ export function ScrollytellingPortfolio() {
   const [hoveredMilestone, setHoveredMilestone] = useState<number | null>(null);
   const [runnerFacing, setRunnerFacing] = useState<'left' | 'right'>('right');
   const [briefProject, setBriefProject] = useState<Project | null>(null);
-  const [activeProject, setActiveProject] = useState<Project | null>(null);
-  const [selectedEndorsement, setSelectedEndorsement] = useState<(typeof ENDORSEMENTS)[number] | null>(null);
-  const [frontCard, setFrontCard] = useState(0);
-  const [orbitPaused, setOrbitPaused] = useState(false);
-  const personalDeckRef = useRef<HTMLDivElement>(null);
-  const personalCardRefs = useRef<Array<HTMLElement | null>>([]);
-  const orbitAngleRef = useRef(0);
-  const orbitTargetRef = useRef<number | null>(null);
-  const orbitHoverRef = useRef(false);
-  const orbitPausedRef = useRef(false);
-  const frontCardRef = useRef(0);
+  const [activeProject, setActiveProject] = useState<Project | null>(getInitialProjectFromUrl);
+  const [selectedEndorsement, setSelectedEndorsement] = useState<Endorsement | null>(null);
   const [origin, setOrigin] = useState<'nepal' | 'portugal'>('nepal');
   const [moreToLifeOpen, setMoreToLifeOpen] = useState(false);
   const [heroVideoSrc] = useState(() => (
-    window.matchMedia('(max-width: 640px)').matches ? '/media/clay-360-cream.mp4' : '/media/clay-720-cream.mp4'
+    window.matchMedia('(max-width: 640px)').matches ? '/media/clay-hd-cream.mp4' : '/media/clay-uhd-cream.mp4'
   ));
+  const scheduleScrubRef = useRef<(() => void) | null>(null);
+  const resolveStageRef = useRef<((scrollY: number) => { chapter: StageChapter; localProgress: number; time: number }) | null>(null);
 
-  useScrollProgress(heroSectionRef, {
-    cssVariable: '--hero-width',
-    mapProgress: mapHeroWidth,
-    progressMode: 'section',
-  });
+  useScrollProgress(heroSectionRef, { progressMode: 'section' });
   useScrollProgress(worksSectionRef);
   useScrollProgress(personalSectionRef);
   useScrollProgress(contactSectionRef);
@@ -834,11 +224,63 @@ export function ScrollytellingPortfolio() {
       };
     };
 
+    resolveStageRef.current = resolveStage;
+
+    let frame = 0;
+    let initialized = false;
+    let lastTimestamp = 0;
+
+    const scrub = (timestamp: number) => {
+      frame = 0;
+      const video = videoRef.current;
+      if (reducedMotion || !video) return;
+
+      if (video.readyState < HTMLMediaElement.HAVE_METADATA) {
+        frame = window.requestAnimationFrame(scrub);
+        return;
+      }
+
+      const availableTime = Math.max(0, video.duration - 0.01);
+      const desiredTime = Math.min(targetTimeRef.current, availableTime);
+      if (!initialized) {
+        smoothedTimeRef.current = desiredTime;
+        lastTimestamp = timestamp;
+        initialized = true;
+      }
+
+      const dt = Math.min(0.05, Math.max(0.001, (timestamp - lastTimestamp) / 1000));
+      lastTimestamp = timestamp;
+      const alpha = 1 - Math.exp(-dt * 11);
+      smoothedTimeRef.current += (desiredTime - smoothedTimeRef.current) * alpha;
+
+      const remaining = Math.abs(desiredTime - smoothedTimeRef.current);
+      if (remaining < 0.004) {
+        smoothedTimeRef.current = desiredTime;
+      }
+
+      if (!video.seeking && Math.abs(smoothedTimeRef.current - video.currentTime) > 0.016) {
+        video.currentTime = smoothedTimeRef.current;
+      }
+
+      if (remaining >= 0.004 || Math.abs(desiredTime - video.currentTime) > 0.018) {
+        frame = window.requestAnimationFrame(scrub);
+      }
+    };
+
+    const scheduleScrub = () => {
+      if (reducedMotion || frame !== 0) return;
+      lastTimestamp = performance.now();
+      frame = window.requestAnimationFrame(scrub);
+    };
+
+    scheduleScrubRef.current = scheduleScrub;
+
     const updateTarget = () => {
       const stage = resolveStage(window.scrollY);
       const heroBounds = heroSectionRef.current?.getBoundingClientRect();
       if (!reducedMotion) {
         targetTimeRef.current = stage.time;
+        scheduleScrub();
       }
       if (stage.chapter !== stageChapterRef.current) {
         stageChapterRef.current = stage.chapter;
@@ -854,32 +296,22 @@ export function ScrollytellingPortfolio() {
       setGreetingVisible(Boolean(heroBounds && heroBounds.bottom > 0));
     };
 
-    let frame = 0;
-    let initialized = false;
-    const scrub = () => {
-      const video = videoRef.current;
-      if (!reducedMotion && video && video.readyState >= HTMLMediaElement.HAVE_METADATA) {
-        const availableTime = Math.max(0, video.duration - 0.01);
-        const desiredTime = Math.min(targetTimeRef.current, availableTime);
-        if (!initialized) {
-          smoothedTimeRef.current = video.currentTime;
-          initialized = true;
-        }
-        smoothedTimeRef.current += (desiredTime - smoothedTimeRef.current) * 0.12;
-        if (!video.seeking && Math.abs(smoothedTimeRef.current - video.currentTime) > 0.04) {
-          video.currentTime = smoothedTimeRef.current;
-        }
-      }
-      if (!reducedMotion) frame = window.requestAnimationFrame(scrub);
-    };
+    const videoEl = videoRef.current;
+    const onVideoReady = () => scheduleScrub();
+
     updateTarget();
     window.addEventListener('scroll', updateTarget, { passive: true });
     window.addEventListener('resize', updateTarget);
-    if (!reducedMotion) frame = window.requestAnimationFrame(scrub);
+    videoEl?.addEventListener('loadedmetadata', onVideoReady);
+    videoEl?.addEventListener('seeked', onVideoReady);
     return () => {
+      scheduleScrubRef.current = null;
+      resolveStageRef.current = null;
       window.removeEventListener('scroll', updateTarget);
       window.removeEventListener('resize', updateTarget);
-      window.cancelAnimationFrame(frame);
+      videoEl?.removeEventListener('loadedmetadata', onVideoReady);
+      videoEl?.removeEventListener('seeked', onVideoReady);
+      if (frame !== 0) window.cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -1148,101 +580,20 @@ export function ScrollytellingPortfolio() {
     };
   }, [trailGeometry]);
 
-  useEffect(() => {
-    orbitPausedRef.current = orbitPaused;
-  }, [orbitPaused]);
-
-  const focusPersonalCard = (index: number) => {
-    const count = PERSONAL_CARDS.length;
-    const step = (Math.PI * 2) / count;
-    const current = orbitAngleRef.current;
-    // Card `index` is at front when (index * step + angle) ≡ 0 (mod 2π)
-    const desiredMod = -index * step;
-    const diff = Math.atan2(Math.sin(desiredMod - current), Math.cos(desiredMod - current));
-    orbitTargetRef.current = current + diff;
-    frontCardRef.current = index;
-    setFrontCard(index);
+  const openProject = (project: Project) => {
+    setActiveProject(project);
+    syncProjectUrl(project.id);
   };
 
-  useEffect(() => {
-    const deck = personalDeckRef.current;
-    if (!deck) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const count = PERSONAL_CARDS.length;
-    const step = (Math.PI * 2) / count;
-    let rafId = 0;
-    let lastTime = performance.now();
-
-    const applyOrbit = (angle: number, nowSec: number) => {
-      const deckWidth = deck.clientWidth || 520;
-      const rx = Math.min(deckWidth * 0.36, 232);
-      const rz = Math.min(deckWidth * 0.26, 165);
-      let closestIdx = 0;
-      let bestDepth = -Infinity;
-
-      for (let i = 0; i < count; i += 1) {
-        const el = personalCardRefs.current[i];
-        if (!el) continue;
-        const theta = i * step + angle;
-        const sinT = Math.sin(theta);
-        const cosT = Math.cos(theta);
-        const depthNorm = (cosT + 1) * 0.5; // 0 (back) -> 1 (front)
-
-        if (cosT > bestDepth) {
-          bestDepth = cosT;
-          closestIdx = i;
-        }
-
-        const x = sinT * rx;
-        const z = cosT * rz;
-        const floatY = reducedMotion ? 0 : Math.sin(nowSec * 2.2 + i * 1.3) * 5;
-        const arcY = (1 - depthNorm) * -18 + floatY;
-        const rotY = -sinT * 32;
-        const rotZ = sinT * 3.5;
-        const scale = 0.64 + depthNorm * 0.36;
-        const zIndex = Math.round(depthNorm * 40) + 1;
-        const brightness = 0.52 + depthNorm * 0.48;
-        const opacity = 0.28 + Math.pow(depthNorm, 1.5) * 0.72;
-        const blur = depthNorm < 0.55 ? (0.55 - depthNorm) * 4 : 0;
-
-        el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(1)}px, ${arcY.toFixed(1)}px, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
-        el.style.zIndex = String(zIndex);
-        el.style.opacity = opacity.toFixed(3);
-        el.style.filter = blur > 0.1
-          ? `brightness(${brightness.toFixed(3)}) blur(${blur.toFixed(2)}px)`
-          : `brightness(${brightness.toFixed(3)})`;
-      }
-
-      if (closestIdx !== frontCardRef.current) {
-        frontCardRef.current = closestIdx;
-        setFrontCard(closestIdx);
-      }
-    };
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-
-      if (orbitTargetRef.current !== null) {
-        const delta = orbitTargetRef.current - orbitAngleRef.current;
-        if (Math.abs(delta) < 0.004) {
-          orbitAngleRef.current = orbitTargetRef.current;
-          orbitTargetRef.current = null;
-        } else {
-          orbitAngleRef.current += delta * Math.min(1, dt * 11);
-        }
-      } else if (!reducedMotion && !orbitHoverRef.current && !orbitPausedRef.current) {
-        orbitAngleRef.current -= dt * 0.58;
-      }
-
-      applyOrbit(orbitAngleRef.current, now / 1000);
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    applyOrbit(orbitAngleRef.current, lastTime / 1000);
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, []);
+  const closeProject = () => {
+    setActiveProject(null);
+    syncProjectUrl(null);
+    const stage = resolveStageRef.current?.(window.scrollY);
+    if (stage) {
+      targetTimeRef.current = stage.time;
+      scheduleScrubRef.current?.();
+    }
+  };
 
   useEffect(() => {
     if (!menuOpen && !briefProject && !activeProject && !selectedEndorsement) return;
@@ -1250,7 +601,10 @@ export function ScrollytellingPortfolio() {
       if (event.key === 'Escape') {
         setMenuOpen(false);
         setBriefProject(null);
-        setActiveProject(null);
+        if (activeProject) {
+          setActiveProject(null);
+          syncProjectUrl(null);
+        }
         setSelectedEndorsement(null);
       }
     };
@@ -1260,15 +614,17 @@ export function ScrollytellingPortfolio() {
 
   const menuToggle = (
     <div className="floating-nav-controls">
-      <a
-        aria-label="Open Suprim Tamang CV PDF"
-        className="nav-cv-link"
-        href="/Suprim_Tamang_CV.pdf"
-        rel="noreferrer"
-        target="_blank"
-      >
-        CV <span aria-hidden="true">↗</span>
-      </a>
+      {!menuOpen && (
+        <a
+          aria-label="Open Suprim Tamang CV PDF"
+          className="nav-cv-link"
+          href="/Suprim_Tamang_CV.pdf"
+          rel="noreferrer"
+          target="_blank"
+        >
+          CV <span aria-hidden="true">↗</span>
+        </a>
+      )}
       <button
         ref={menuToggleRef}
         aria-expanded={menuOpen}
@@ -1282,10 +638,10 @@ export function ScrollytellingPortfolio() {
     </div>
   );
 
-  const goToChapter = (id: string) => {
+  const goToChapter = (id: string, block: ScrollLogicalPosition = 'start') => {
     setMenuOpen(false);
     // Wait for the menu to unmount so the scroll lock is released first.
-    window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }));
+    window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block }));
   };
 
   const openMoreToLifeFromMenu = () => {
@@ -1293,17 +649,11 @@ export function ScrollytellingPortfolio() {
     window.requestAnimationFrame(() => setMoreToLifeOpen(true));
   };
 
-  const closeProject = () => {
-    setActiveProject(null);
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = maxScroll > 0 ? window.scrollY / maxScroll : 0;
-    targetTimeRef.current = getVideoTime(Math.max(0, Math.min(1, progress)));
-  };
-
   const syncVideoToProjectScroll = (scrollTop: number) => {
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = maxScroll > 0 ? (window.scrollY + scrollTop) / maxScroll : 0;
-    targetTimeRef.current = getVideoTime(Math.max(0, Math.min(1, progress)));
+    const worksRange = STAGE_CHAPTER_RANGES.works;
+    const ratio = Math.max(0, Math.min(1, scrollTop / Math.max(1, window.innerHeight * 2.2)));
+    targetTimeRef.current = worksRange.from + (worksRange.to - worksRange.from) * ratio;
+    scheduleScrubRef.current?.();
   };
 
   const engageMilestone = (index: number, element: HTMLElement) => {
@@ -1324,50 +674,13 @@ export function ScrollytellingPortfolio() {
     <div className="portfolio-shell">
       <aside aria-label="Claymation video" className={`video-stage ${videoPastHero ? 'is-scrolled' : ''} ${greetingVisible ? '' : 'is-greeting-hidden'}`}>
         <div aria-hidden="true" className="hero-prayer-flags">
-          <svg className="hero-prayer-flags__svg" fill="none" viewBox="0 0 600 72">
-            <path className="hero-prayer-flags__cord" d="M 0 1 Q 300 34 600 1" />
-            {HERO_PRAYER_FLAGS.map((flag, index) => (
-              <g
-                key={index}
-                transform={`translate(${flag.x.toFixed(1)}, ${flag.y.toFixed(1)}) rotate(${flag.angle.toFixed(1)})`}
-              >
-                <g
-                  className="hero-prayer-flags__cloth"
-                  style={{ '--flag-delay': `${flag.delay}s` } as CSSProperties}
-                >
-                  <path
-                    d="M -15 0 L 15 0 L 14.1 29 Q 0 30.8 -14.5 28.4 Z"
-                    fill={flag.fill}
-                    stroke={flag.border}
-                    strokeWidth="0.9"
-                  />
-                  {/* Woodblock Lungta border, four-dignity corner dots, wind-horse emblem & mantra lines */}
-                  <rect
-                    height="20"
-                    opacity="0.24"
-                    rx="1"
-                    stroke={flag.ink}
-                    strokeWidth="0.7"
-                    width="22"
-                    x="-11"
-                    y="4.2"
-                  />
-                  <circle cx="-8.2" cy="7" fill={flag.ink} opacity="0.28" r="0.9" />
-                  <circle cx="8.2" cy="7" fill={flag.ink} opacity="0.28" r="0.9" />
-                  <circle cx="-8.2" cy="21.4" fill={flag.ink} opacity="0.28" r="0.9" />
-                  <circle cx="8.2" cy="21.4" fill={flag.ink} opacity="0.28" r="0.9" />
-                  <circle cx="0" cy="12" fill="none" opacity="0.3" r="3.2" stroke={flag.ink} strokeWidth="0.8" />
-                  <path
-                    d="M -6.5 17.6 H 6.5 M -5.2 20.2 H 5.2"
-                    opacity="0.26"
-                    stroke={flag.ink}
-                    strokeLinecap="round"
-                    strokeWidth="0.8"
-                  />
-                </g>
-              </g>
-            ))}
-          </svg>
+          <img
+            alt=""
+            className="hero-prayer-flags__img"
+            decoding="async"
+            fetchPriority="high"
+            src="/img/hero-prayer-flags.png"
+          />
         </div>
         <div className="hero-welcome">
           <img
@@ -1453,6 +766,25 @@ export function ScrollytellingPortfolio() {
               <div className="hero-main-copy">
                 <h1><span>I love to <em>engineer</em></span><span><em>secure</em> systems &amp;</span><span>build tools people</span><span>actually <em>use.</em></span></h1>
                 <ScrollFillRule />
+                <p className="hero-subtitle">
+                  CS &amp; systems engineer in Lisbon — crafting AdSecOps tooling, admissions platforms, and community products.
+                </p>
+                <div className="hero-cta-row">
+                  <button
+                    className="hero-cta hero-cta--primary"
+                    onClick={() => goToChapter('chapter-works')}
+                    type="button"
+                  >
+                    Selected Work <span aria-hidden="true">↓</span>
+                  </button>
+                  <button
+                    className="hero-cta hero-cta--ghost"
+                    onClick={() => goToChapter('contact-panel', 'end')}
+                    type="button"
+                  >
+                    Get in Touch <span aria-hidden="true">→</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1471,7 +803,7 @@ export function ScrollytellingPortfolio() {
                     <span className="project-row__year">{project.year}</span>
                   </div>
                   <h3>
-                    <button type="button" onClick={() => setActiveProject(project)}>
+                    <button type="button" onClick={() => openProject(project)}>
                       <svg aria-hidden="true" width="27" height="22" viewBox="0 0 27 22">
                         <path fill="#cb781d" d="M1 4Q1 1 4 1H10L14 5H23Q26 5 26 8V18Q26 21 23 21H4Q1 21 1 18Z" />
                         <rect x="3" y="6" width="21" height="12" rx="1" fill="#fff5df" />
@@ -1483,7 +815,7 @@ export function ScrollytellingPortfolio() {
                   <p>{project.summary}</p>
                   <span className="project-row__stack">{project.stack}</span>
                   <div className="project-actions">
-                    <button type="button" aria-label={`View case study for ${project.title}`} onClick={() => setActiveProject(project)}>
+                    <button type="button" aria-label={`View case study for ${project.title}`} onClick={() => openProject(project)}>
                       View case study <span aria-hidden="true">↗</span>
                     </button>
                     <button type="button" aria-label={`Read brief for ${project.title}`} onClick={() => setBriefProject(project)}>
@@ -1494,7 +826,7 @@ export function ScrollytellingPortfolio() {
                 <button
                   aria-label={`Open ${project.title} case study preview`}
                   className={`project-row__thumb project-row__thumb--${project.previewFit}`}
-                  onClick={() => setActiveProject(project)}
+                  onClick={() => openProject(project)}
                   type="button"
                 >
                   <img
@@ -1666,13 +998,17 @@ export function ScrollytellingPortfolio() {
                     </span>
                   </span>
                   <div className="milestone__content">
-                    <span className="milestone__date">{milestone.date}</span>
+                    <div className="milestone__meta">
+                      <span className="milestone__date">{milestone.date}</span>
+                      <span aria-hidden="true" className="milestone__meta-sep">·</span>
+                      <span className="milestone__location">{milestone.location}</span>
+                    </div>
                     <h3>{milestone.organization}</h3>
                     <p className="milestone__role">{milestone.role}</p>
                     <p>{milestone.detail}</p>
                     {hoveredMilestone === index && (
                       <span className="milestone__quip" role="status">
-                        {MILESTONE_QUIPS[index]}
+                        {milestone.quip}
                       </span>
                     )}
                   </div>
@@ -1692,22 +1028,7 @@ export function ScrollytellingPortfolio() {
             <div className="credentials" ref={credentialsRef}>
               <span className="section-glow-sweep">CREDENTIALS &amp; STACK</span>
               <div className="credentials__badges">
-                {[
-                  'Google Cloud Cybersecurity',
-                  'NOVA FCT',
-                  'Quidgest Genio',
-                  'SQL',
-                  'C / OCaml',
-                  'Java',
-                  'Linux / Bash',
-                  'REST APIs',
-                  'React',
-                  'Firebase',
-                  'Cloudflare',
-                  'API Security',
-                  'Docker',
-                  'Flutter',
-                ].map((technology) => <span key={technology}>{technology}</span>)}
+                {CREDENTIALS_LIST.map((technology) => <span key={technology}>{technology}</span>)}
               </div>
             </div>
           </div>
@@ -1726,129 +1047,85 @@ export function ScrollytellingPortfolio() {
               <span aria-hidden="true" className="personal-tagline__arrow">→</span>
             </button>
           </div>
-          <div
-            aria-label="Personal cards orbiting in 3D; hover to pause or activate a card to bring it forward"
-            className={`personal-deck ${orbitPaused ? 'is-paused' : ''}`}
-            onBlur={() => {
-              orbitHoverRef.current = false;
-            }}
-            onFocus={() => {
-              orbitHoverRef.current = true;
-            }}
-            onMouseEnter={() => {
-              orbitHoverRef.current = true;
-            }}
-            onMouseLeave={() => {
-              orbitHoverRef.current = false;
-            }}
-            ref={personalDeckRef}
-          >
-            {/* Subtle Doctor Strange golden-amber arcane orbital ring */}
-            <div aria-hidden="true" className="personal-deck__portal">
-              <svg className="personal-deck__rune personal-deck__rune--outer" fill="none" viewBox="0 0 360 360">
-                <circle cx="180" cy="180" r="168" stroke="rgba(229, 152, 56, 0.34)" strokeWidth="1.2" />
-                <circle cx="180" cy="180" r="154" stroke="rgba(229, 152, 56, 0.24)" strokeDasharray="6 8" strokeWidth="1.2" />
-                <rect x="61" y="61" width="238" height="238" stroke="rgba(229, 152, 56, 0.22)" strokeWidth="1" />
-                <rect x="61" y="61" width="238" height="238" stroke="rgba(229, 152, 56, 0.22)" strokeWidth="1" transform="rotate(45 180 180)" />
-              </svg>
-              <svg className="personal-deck__rune personal-deck__rune--inner" fill="none" viewBox="0 0 360 360">
-                <circle cx="180" cy="180" r="118" stroke="rgba(229, 152, 56, 0.3)" strokeDasharray="2 7" strokeWidth="1.4" />
-                <circle cx="180" cy="180" r="96" stroke="rgba(229, 152, 56, 0.18)" strokeWidth="1" />
-              </svg>
-            </div>
+          <div aria-label="Personal story highlights" className="personal-bento">
             {PERSONAL_CARDS.map((card, index) => {
-              const offset = (index - frontCard + PERSONAL_CARDS.length) % PERSONAL_CARDS.length;
-              const isFront = offset === 0;
               const isMoreToLife = card.id === 'more-to-life';
               const isHouse = card.id === 'house';
-              const isYouTube = card.id === 'youtube';
               return (
-                <article
+                <RevealOnScroll
                   aria-label={card.title}
-                  className={`personal-card ${card.style} ${isFront ? 'is-front' : ''}`}
-                  data-offset={offset}
+                  as="article"
+                  className={`personal-card ${card.style}`}
+                  delay={index * 55}
                   key={card.id}
-                  onClick={() => {
-                    if (!isFront) focusPersonalCard(index);
-                    else if (isMoreToLife) setMoreToLifeOpen(true);
-                  }}
-                  onKeyDown={(event) => {
+                  onClick={isMoreToLife ? () => setMoreToLifeOpen(true) : undefined}
+                  onKeyDown={isMoreToLife ? (event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
-                      if (!isFront) {
-                        event.preventDefault();
-                        focusPersonalCard(index);
-                      } else if (isMoreToLife) {
-                        event.preventDefault();
-                        setMoreToLifeOpen(true);
-                      }
+                      event.preventDefault();
+                      setMoreToLifeOpen(true);
                     }
-                  }}
-                  ref={(el) => {
-                    personalCardRefs.current[index] = el;
-                  }}
-                  role={!isFront || isMoreToLife ? 'button' : undefined}
-                  tabIndex={!isFront || isMoreToLife ? 0 : undefined}
+                  } : undefined}
+                  role={isMoreToLife ? 'button' : undefined}
+                  tabIndex={isMoreToLife ? 0 : undefined}
                 >
                   <img alt="" decoding="async" loading="lazy" src={card.image} />
-                  {!isFront && (
-                    <span className="personal-card__activate">
-                      0{index + 1} / 0{PERSONAL_CARDS.length}<br />
-                      <span>{isMoreToLife ? 'MORE TO LIFE ↗' : isYouTube ? 'YOUTUBE ↗' : 'BRING FORWARD ↗'}</span>
-                    </span>
-                  )}
-                  {isFront && (
-                    <div className={`personal-card__content ${isHouse ? 'personal-card__content--home' : ''}`}>
-                      {!isHouse && <span className="personal-card__number">0{index + 1} / 0{PERSONAL_CARDS.length}</span>}
-                      {card.id === 'homes' && (
-                        <div className="personal-experience personal-experience--passport">
-                          <span className="experience-kicker">SAME BUILDER, TWO HOMES</span>
-                          <button
-                            aria-label="Toggle between Nepal and Portugal"
-                            aria-pressed={origin === 'portugal'}
-                            className="passport-toggle"
-                            onClick={() => setOrigin((place) => (place === 'nepal' ? 'portugal' : 'nepal'))}
-                            type="button"
-                          >
-                            {origin === 'nepal' ? '🇳🇵 Dhading / Kathmandu' : '🇵🇹 Amadora / Lisbon'}
-                          </button>
-                          <span className="passport-languages">NEPALI · ENGLISH<br />PORTUGUESE · HINDI</span>
+                  <div className={`personal-card__content ${isHouse ? 'personal-card__content--home' : ''}`}>
+                    {!isHouse && (
+                      <span className="personal-card__number">
+                        0{index + 1} / 0{PERSONAL_CARDS.length}
+                      </span>
+                    )}
+                    {card.id === 'homes' && (
+                      <div className="personal-experience personal-experience--passport">
+                        <span className="experience-kicker">SAME BUILDER, TWO HOMES</span>
+                        <button
+                          aria-label="Toggle between Nepal and Portugal"
+                          aria-pressed={origin === 'portugal'}
+                          className="passport-toggle"
+                          onClick={() => setOrigin((place) => (place === 'nepal' ? 'portugal' : 'nepal'))}
+                          type="button"
+                        >
+                          {origin === 'nepal' ? '🇳🇵 Dhading / Kathmandu' : '🇵🇹 Amadora / Lisbon'}
+                        </button>
+                        <span className="passport-languages">NEPALI · ENGLISH · PORTUGUESE · HINDI</span>
+                      </div>
+                    )}
+                    {card.id === 'youtube' && (
+                      <div className="personal-experience personal-experience--youtube">
+                        <span className="personal-card__pill personal-card__pill--youtube">
+                          <span aria-hidden="true" className="youtube-dot">▶</span> @suprimtamang3121
+                        </span>
+                        <div className="youtube-card__preview">
+                          <img alt="Suprim Tamang YouTube channel featuring videos on buying a house in Portugal at 22 and studying in Portugal" decoding="async" loading="lazy" src="/img/youtube-channel.jpg" />
                         </div>
-                      )}
-                      {card.id === 'youtube' && (
-                        <div className="personal-experience personal-experience--youtube">
-                          <span className="personal-card__pill personal-card__pill--youtube">
-                            <span aria-hidden="true" className="youtube-dot">▶</span> @suprimtamang3121
-                          </span>
-                          <div className="youtube-card__preview">
-                            <img alt="Suprim Tamang YouTube channel featuring videos on buying a house in Portugal at 22 and studying in Portugal" decoding="async" loading="lazy" src="/img/youtube-channel.jpg" />
-                          </div>
-                          <a
-                            className="youtube-card__cta"
-                            href="https://www.youtube.com/@suprimtamang3121"
-                            onClick={(event) => event.stopPropagation()}
-                            rel="noopener noreferrer"
-                            target="_blank"
-                          >
-                            Watch on YouTube ↗
-                          </a>
-                        </div>
-                      )}
-                      {card.id === 'magma' && (
-                        <div className="personal-experience personal-experience--magma">
-                          <span className="experience-kicker">TALENT &amp; COMMUNITY</span>
-                          <span className="magma-card-label">Magma Studio<br />NOVA FCT</span>
-                        </div>
-                      )}
-                      {isHouse && (
-                        <div className="personal-card__copy--home">
-                          <span className="personal-card__pill">PHYSICAL CRAFTSMANSHIP</span>
-                          <span className="personal-card__title">{card.title}</span>
-                          <span className="personal-card__caption">{card.caption}</span>
-                        </div>
-                      )}
-                      {isMoreToLife && (
-                        <div className="personal-experience personal-experience--more-to-life">
-                          <span className="personal-card__pill personal-card__pill--warm">INTERACTIVE CHAPTER · 0:48 FILM</span>
+                        <a
+                          className="youtube-card__cta"
+                          href="https://www.youtube.com/@suprimtamang3121"
+                          onClick={(event) => event.stopPropagation()}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          Watch on YouTube ↗
+                        </a>
+                      </div>
+                    )}
+                    {card.id === 'magma' && (
+                      <div className="personal-experience personal-experience--magma">
+                        <span className="experience-kicker">TALENT &amp; COMMUNITY</span>
+                        <span className="magma-card-label">Magma Studio<br />NOVA FCT</span>
+                      </div>
+                    )}
+                    {isHouse && (
+                      <div className="personal-card__copy--home">
+                        <span className="personal-card__pill">PHYSICAL CRAFTSMANSHIP</span>
+                        <span className="personal-card__title">{card.title}</span>
+                        <span className="personal-card__caption">{card.caption}</span>
+                      </div>
+                    )}
+                    {isMoreToLife && (
+                      <div className="personal-experience personal-experience--more-to-life">
+                        <span className="personal-card__pill personal-card__pill--warm">INTERACTIVE CHAPTER · 0:48 FILM</span>
+                        <div className="more-to-life-card__row">
                           <span aria-hidden="true" className="more-to-life-card__avatars">
                             <img alt="" decoding="async" loading="lazy" src="/img/memories/trail-bike.jpg" />
                             <img alt="" decoding="async" loading="lazy" src="/img/memories/ocean-horizon.jpg" />
@@ -1865,29 +1142,18 @@ export function ScrollytellingPortfolio() {
                             Step outside the terminal →
                           </button>
                         </div>
-                      )}
-                      {!isHouse && (
-                        <>
-                          <span className="personal-card__title">{card.title}</span>
-                          <span className="personal-card__caption">{card.caption}</span>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </article>
+                      </div>
+                    )}
+                    {!isHouse && (
+                      <>
+                        <span className="personal-card__title">{card.title}</span>
+                        <span className="personal-card__caption">{card.caption}</span>
+                      </>
+                    )}
+                  </div>
+                </RevealOnScroll>
               );
             })}
-          </div>
-          <div className="deck-controls">
-            <p className="deck-hint">3D ORBIT · HOVER TO PAUSE · CLICK ANY CARD TO SUMMON</p>
-            <button
-              aria-pressed={orbitPaused}
-              className="deck-orbit-toggle"
-              onClick={() => setOrbitPaused((paused) => !paused)}
-              type="button"
-            >
-              {orbitPaused ? 'Resume orbit ↻' : 'Pause orbit ⏸'}
-            </button>
           </div>
         </section>
 
@@ -1913,8 +1179,8 @@ export function ScrollytellingPortfolio() {
                   onClick={() => setSelectedEndorsement(endorsement)}
                 >
                   <header className="endorsement-card__header">
-                    <div className={`endorsement-card__avatar endorsement-card__avatar--${endorsement.name === 'Joana Bogalho' ? 'joana' : endorsement.name === 'Alexandre Batalha' ? 'alexandre' : 'deepak'}`}>
-                      <img alt="" decoding="async" loading="lazy" src={endorsement.image} />
+                    <div className="endorsement-card__avatar">
+                      <img alt={endorsement.name} decoding="async" height={44} loading="lazy" src={endorsement.avatar} width={44} />
                     </div>
                     <div>
                       <h4>{endorsement.name}</h4>
@@ -1939,26 +1205,7 @@ export function ScrollytellingPortfolio() {
               ))}
             </div>
           </section>
-          <div className="contact-panel">
-            <div className="contact-links">
-              <a className="contact-link" href="mailto:s.tamang@campus.fct.unl.pt">
-                <span>MAIL ME</span><strong>s.tamang@campus.fct.unl.pt</strong><i>↗</i>
-              </a>
-              <div className="contact-link">
-                <span>LET’S GRAB A COFFEE IN</span><strong>Lisbon, Portugal</strong><i>♨</i>
-              </div>
-            </div>
-            <div className="social-block">
-              <span>OR FIND ME ELSEWHERE ↗</span>
-              <div className="social-buttons">
-                <a aria-label="LinkedIn" href="https://www.linkedin.com/in/suprim-tamang-b864a9242" rel="noreferrer" target="_blank"><b>in</b></a>
-                <a aria-label="GitHub" href="https://github.com/Suprimtamang" rel="noreferrer" target="_blank"><b>GH</b></a>
-                <a aria-label="Email" href="mailto:s.tamang@campus.fct.unl.pt"><b>@</b></a>
-                <button aria-label="Nepalese in Tech Europe timeline" onClick={() => goToChapter('nepalese-in-tech')} type="button"><b>NT</b></button>
-              </div>
-            </div>
-            <a className="resume-button" download href="/Suprim_Tamang_CV.pdf">⬇&nbsp; Download Resume</a>
-          </div>
+          <ContactDispatch onJumpToCommunity={() => goToChapter('nepalese-in-tech', 'center')} />
           <footer className="contact-footer">
             <span>BUILT BETWEEN LISBON &amp; KATHMANDU</span>
             <span className="contact-colophon">
@@ -2001,20 +1248,10 @@ export function ScrollytellingPortfolio() {
 
       {briefProject && <BriefNote key={briefProject.id} onClose={() => setBriefProject(null)} project={briefProject} />}
       {selectedEndorsement && (
-        <ModalLayer
-          className="portfolio-overlay portfolio-overlay--endorsement"
-          labelledBy="endorsement-dialog-title"
-          onBackdrop={() => setSelectedEndorsement(null)}
-        >
-          <section className="endorsement-dialog">
-            <button aria-label="Close recommendation" className="overlay-close" onClick={() => setSelectedEndorsement(null)} type="button">×</button>
-            <p className="eyebrow">FULL RECOMMENDATION · {selectedEndorsement.date}</p>
-            <h2 id="endorsement-dialog-title">{selectedEndorsement.name}</h2>
-            <p className="endorsement-dialog__role">{selectedEndorsement.role}</p>
-            <img alt={`Screenshot of the original recommendation from ${selectedEndorsement.name}`} decoding="async" loading="lazy" src={selectedEndorsement.image} />
-            <blockquote>{selectedEndorsement.quote}</blockquote>
-          </section>
-        </ModalLayer>
+        <EndorsementModal
+          endorsement={selectedEndorsement}
+          onClose={() => setSelectedEndorsement(null)}
+        />
       )}
       {activeProject && (
         <ProjectCaseStudy
