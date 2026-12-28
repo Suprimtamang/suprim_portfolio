@@ -148,7 +148,22 @@ export function ContactDispatch({ onJumpToCommunity }: { onJumpToCommunity: () =
           onClick={() => setCoffeeOpen((open) => !open)}
           type="button"
         >
-          <span aria-hidden="true" className="dispatch-coffee__icon">♨</span>
+          <svg
+            aria-hidden="true"
+            className="dispatch-coffee__icon"
+            fill="none"
+            height="16"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.9"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path d="M17 8h1.5a3.5 3.5 0 0 1 0 7H17" />
+            <path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Z" />
+            <path d="M7.5 4v1.5M10.5 3v2.5M13.5 4v1.5" />
+          </svg>
           <span>
             {coffeeOpen
               ? 'Espressolab, Rossio — coffee’s on me!'
@@ -157,7 +172,23 @@ export function ContactDispatch({ onJumpToCommunity }: { onJumpToCommunity: () =
         </button>
 
         <a className="dispatch-resume" download href="/Suprim_Tamang_CV.pdf">
-          <span aria-hidden="true">⬇</span> Download Resume (PDF)
+          <svg
+            aria-hidden="true"
+            className="dispatch-resume__icon"
+            fill="none"
+            height="15"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+            width="15"
+          >
+            <path d="M12 3v12" />
+            <path d="M7.5 10.5 12 15l4.5-4.5" />
+            <path d="M4 17.5v1.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5" />
+          </svg>
+          Download Resume (PDF)
         </a>
       </div>
     </div>

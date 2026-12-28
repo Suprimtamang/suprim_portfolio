@@ -83,7 +83,16 @@ function syncProjectUrl(projectId: string | null) {
   window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
+const MOBILE_CHAPTER_LABELS: Record<StageChapter, string> = {
+  hero: '00 INTRO',
+  works: '01 WORKS',
+  journey: '02 JOURNEY',
+  personal: '03 PERSONAL',
+  contact: '04 CONTACT',
+};
+
 export function ScrollytellingPortfolio() {
+  const videoStageRef = useRef<HTMLElement>(null);
   const heroSectionRef = useRef<HTMLElement>(null);
   const heroGreetingRef = useRef<HTMLParagraphElement>(null);
   const worksSectionRef = useRef<HTMLElement>(null);
@@ -116,6 +125,8 @@ export function ScrollytellingPortfolio() {
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const [menuToggleRefs] = useState(() => [menuToggleRef]);
   const [videoPastHero, setVideoPastHero] = useState(false);
+  const [mobileCompanionDocked, setMobileCompanionDocked] = useState(false);
+  const [mobileCompanionMinimized, setMobileCompanionMinimized] = useState(false);
   const [greetingVisible, setGreetingVisible] = useState(true);
   const [stageChapter, setStageChapter] = useState<StageChapter>('hero');
   const stageChapterRef = useRef<StageChapter>('hero');
@@ -292,7 +303,9 @@ export function ScrollytellingPortfolio() {
       stageHikerFrameRefs.current.forEach((img, index) => {
         if (img) img.style.opacity = index === activeHikerFrame ? '1' : '0';
       });
+      const stageBounds = videoStageRef.current?.getBoundingClientRect();
       setVideoPastHero(Boolean(heroBounds && heroBounds.bottom <= window.innerHeight * 0.36));
+      setMobileCompanionDocked(Boolean(stageBounds && stageBounds.bottom <= -12));
       setGreetingVisible(Boolean(heroBounds && heroBounds.bottom > 0));
     };
 
@@ -670,9 +683,11 @@ export function ScrollytellingPortfolio() {
     setHoveredMilestone(null);
   };
 
+  const hasOpenOverlay = Boolean(menuOpen || briefProject || activeProject || selectedEndorsement || moreToLifeOpen);
+
   return (
     <div className="portfolio-shell">
-      <aside aria-label="Claymation video" className={`video-stage ${videoPastHero ? 'is-scrolled' : ''} ${greetingVisible ? '' : 'is-greeting-hidden'}`}>
+      <aside aria-label="Claymation video" className={`video-stage ${videoPastHero ? 'is-scrolled' : ''} ${greetingVisible ? '' : 'is-greeting-hidden'}`} ref={videoStageRef}>
         <div aria-hidden="true" className="hero-prayer-flags">
           <img
             alt=""
@@ -708,52 +723,81 @@ export function ScrollytellingPortfolio() {
             </span>
           </p>
         </div>
-        <video
-          aria-label="Clay animation of Suprim"
-          className={`video-stage__video ${stageChapter === 'personal' ? 'is-dimmed' : ''}`}
-          disablePictureInPicture
-          disableRemotePlayback
-          muted
-          playsInline
-          poster="/media/clay-poster-cream.jpg"
-          preload="auto"
-          ref={videoRef}
-          src={heroVideoSrc}
-        />
         <div
-          aria-hidden={stageChapter !== 'personal'}
-          className={`video-stage__hiker ${stageChapter === 'personal' ? 'is-active' : ''}`}
+          className={`video-stage__actor ${mobileCompanionDocked ? 'is-docked' : ''} ${mobileCompanionMinimized ? 'is-minimized' : ''} ${hasOpenOverlay ? 'is-modal-hidden' : ''}`}
         >
-          <svg aria-hidden="true" className="video-stage__hiker-ridge" fill="none" viewBox="0 0 420 120">
-            <path
-              d="M16 106 L82 46 L128 74 L198 18 L266 68 L322 36 L404 106"
-              stroke="rgba(203, 120, 29, 0.22)"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-            />
-            <path
-              d="M52 106 L124 58 L168 82 L242 32 L308 78 L368 106"
-              fill="rgba(229, 152, 56, 0.08)"
-            />
-          </svg>
-          <span aria-hidden="true" className="video-stage__hiker-shadow" />
-          <div className="video-stage__hiker-sprite">
-            {STAGE_HIKER_FRAMES.map((src, index) => (
-              <img
-                alt={index === 0 ? 'Claymation Suprim wearing a trekking backpack and holding a walking stick' : ''}
-                className="video-stage__hiker-frame"
-                decoding="async"
-                key={src}
-                loading="lazy"
-                ref={(el) => {
-                  stageHikerFrameRefs.current[index] = el;
-                }}
-                src={src}
-                style={{ opacity: index === 0 ? 1 : 0 }}
+          <video
+            aria-label="Clay animation of Suprim"
+            className={`video-stage__video ${stageChapter === 'personal' ? 'is-dimmed' : ''}`}
+            disablePictureInPicture
+            disableRemotePlayback
+            muted
+            playsInline
+            poster="/media/clay-poster-cream.jpg"
+            preload="auto"
+            ref={videoRef}
+            src={heroVideoSrc}
+          />
+          <div
+            aria-hidden={stageChapter !== 'personal'}
+            className={`video-stage__hiker ${stageChapter === 'personal' ? 'is-active' : ''}`}
+          >
+            <svg aria-hidden="true" className="video-stage__hiker-ridge" fill="none" viewBox="0 0 420 120">
+              <path
+                d="M16 106 L82 46 L128 74 L198 18 L266 68 L322 36 L404 106"
+                stroke="rgba(203, 120, 29, 0.22)"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
               />
-            ))}
+              <path
+                d="M52 106 L124 58 L168 82 L242 32 L308 78 L368 106"
+                fill="rgba(229, 152, 56, 0.08)"
+              />
+            </svg>
+            <span aria-hidden="true" className="video-stage__hiker-shadow" />
+            <div className="video-stage__hiker-sprite">
+              {STAGE_HIKER_FRAMES.map((src, index) => (
+                <img
+                  alt={index === 0 ? 'Claymation Suprim wearing a trekking backpack and holding a walking stick' : ''}
+                  className="video-stage__hiker-frame"
+                  decoding="async"
+                  key={src}
+                  loading={stageChapter === 'journey' || stageChapter === 'personal' ? 'eager' : 'lazy'}
+                  ref={(el) => {
+                    stageHikerFrameRefs.current[index] = el;
+                  }}
+                  src={src}
+                  style={{ opacity: index === 0 ? 1 : 0 }}
+                />
+              ))}
+            </div>
           </div>
+          {mobileCompanionDocked && !mobileCompanionMinimized && (
+            <>
+              <button
+                aria-label="Minimize clay companion"
+                className="video-stage__companion-toggle"
+                onClick={() => setMobileCompanionMinimized(true)}
+                type="button"
+              >
+                <svg aria-hidden="true" fill="none" height="10" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" viewBox="0 0 12 12" width="10">
+                  <path d="M2.5 6h7" />
+                </svg>
+              </button>
+              <span aria-hidden="true" className="video-stage__companion-badge">
+                {MOBILE_CHAPTER_LABELS[stageChapter]}
+              </span>
+            </>
+          )}
+          {mobileCompanionDocked && mobileCompanionMinimized && (
+            <button
+              aria-label="Expand clay companion"
+              className="video-stage__companion-expand"
+              onClick={() => setMobileCompanionMinimized(false)}
+              type="button"
+            />
+          )}
         </div>
         <span className="video-stage__caption">A SMALL CLAY SELF-PORTRAIT <i /> LISBON, PT</span>
       </aside>
@@ -1180,7 +1224,7 @@ export function ScrollytellingPortfolio() {
                 >
                   <header className="endorsement-card__header">
                     <div className="endorsement-card__avatar">
-                      <img alt={endorsement.name} decoding="async" height={44} loading="lazy" src={endorsement.avatar} width={44} />
+                      <img alt={endorsement.name} decoding="async" height={44} src={endorsement.avatar} width={44} />
                     </div>
                     <div>
                       <h4>{endorsement.name}</h4>

@@ -25,7 +25,7 @@ export function RevealOnScroll({
       element.classList.add('is-revealed');
       element.classList.remove('is-reveal-pending');
       observer.unobserve(element);
-    }, { threshold: 0.15 });
+    }, { threshold: 0.05 });
 
     observer.observe(element);
     return () => observer.disconnect();

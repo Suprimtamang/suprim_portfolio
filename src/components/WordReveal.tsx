@@ -24,7 +24,7 @@ export function WordReveal({ as: Heading = 'h2', className, id, redactedWord, su
       if (!entry.isIntersecting) return;
       heading.classList.add('is-revealed');
       observer.unobserve(heading);
-    }, { threshold: 0.3 });
+    }, { threshold: 0.05 });
 
     observer.observe(heading);
     return () => observer.disconnect();
