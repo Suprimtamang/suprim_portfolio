@@ -24,33 +24,47 @@ export function LightSwitchOverlay() {
   const physicsRef = useRef<CordPhysics>({ position: 0, velocity: 0, target: 0, dragging: false });
   const dragStartRef = useRef(0);
   const sequenceStartedRef = useRef(false);
+  const frameRef = useRef(0);
+  const previousTimeRef = useRef(0);
 
-  useEffect(() => {
-    if (lightsOn) return;
-    let frame = 0;
-    let previousTime = 0;
+  const startCordLoop = () => {
+    if (frameRef.current !== 0 || lightsOn) return;
+    previousTimeRef.current = 0;
 
     const animateCord = (time: number) => {
+      frameRef.current = 0;
       const physics = physicsRef.current;
-      const delta = previousTime === 0 ? 1 : Math.min(2, (time - previousTime) / 16.67);
-      previousTime = time;
+      const delta = previousTimeRef.current === 0 ? 1 : Math.min(2, (time - previousTimeRef.current) / 16.67);
+      previousTimeRef.current = time;
 
       const springForce = (physics.target - physics.position) * 0.18;
       physics.velocity = (physics.velocity + springForce * delta) * Math.pow(0.76, delta);
       physics.position = Math.max(0, physics.position + physics.velocity * delta);
 
-      if (physics.position < 0.08 && !physics.dragging && physics.target === 0) {
-        physics.position = 0;
+      const settled = !physics.dragging
+        && Math.abs(physics.target - physics.position) < 0.08
+        && Math.abs(physics.velocity) < 0.08;
+
+      if (settled) {
+        physics.position = physics.target;
         physics.velocity = 0;
+        setPullDistance(physics.position);
+        return;
       }
 
       setPullDistance(physics.position);
-      frame = window.requestAnimationFrame(animateCord);
+      frameRef.current = window.requestAnimationFrame(animateCord);
     };
 
-    frame = window.requestAnimationFrame(animateCord);
-    return () => window.cancelAnimationFrame(frame);
-  }, [lightsOn]);
+    frameRef.current = window.requestAnimationFrame(animateCord);
+  };
+
+  useEffect(() => () => {
+    if (frameRef.current !== 0) {
+      window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+    }
+  }, []);
 
   const playClick = () => {
     navigator.vibrate?.(12);
@@ -77,6 +91,7 @@ export function LightSwitchOverlay() {
     sequenceStartedRef.current = true;
     physicsRef.current.target = 0;
     physicsRef.current.dragging = false;
+    startCordLoop();
     playClick();
     setFlickering(true);
 
@@ -86,7 +101,17 @@ export function LightSwitchOverlay() {
       setLightsOn(true);
       setFlickering(false);
       sequenceStartedRef.current = false;
-    }, reducedMotion ? 50 : 1080);
+    }, reducedMotion ? 50 : 780);
+  };
+
+  const skipIntro = () => {
+    if (lightsOn) return;
+    sequenceStartedRef.current = false;
+    physicsRef.current.dragging = false;
+    physicsRef.current.target = 0;
+    window.sessionStorage.setItem(STORAGE_KEY, 'true');
+    setFlickering(false);
+    setLightsOn(true);
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
@@ -96,12 +121,14 @@ export function LightSwitchOverlay() {
     dragStartRef.current = event.clientY;
     physicsRef.current.dragging = true;
     physicsRef.current.target = 0;
+    startCordLoop();
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     if (!physicsRef.current.dragging || lightsOn) return;
     const distance = Math.max(0, event.clientY - dragStartRef.current);
     physicsRef.current.target = distance;
+    startCordLoop();
     if (distance >= PULL_THRESHOLD) turnLightsOn();
   };
 
@@ -109,6 +136,7 @@ export function LightSwitchOverlay() {
     if (!physicsRef.current.dragging) return;
     physicsRef.current.dragging = false;
     physicsRef.current.target = 0;
+    startCordLoop();
     if (pullDistance >= PULL_THRESHOLD) turnLightsOn();
   };
 
@@ -118,17 +146,12 @@ export function LightSwitchOverlay() {
     <>
       {!lightsOn && (
         <button
-          aria-label="Turn on the studio lights"
-          aria-pressed={false}
+          aria-label="Skip intro and view portfolio"
           className="light-switch-chain is-off"
-          onClick={turnLightsOn}
+          onClick={skipIntro}
           type="button"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 48">
-            <path d="M12 0v34" />
-            <circle cx="12" cy="39" r="4" />
-          </svg>
-          <span>💡 Lights Off</span>
+          <span>Skip intro →</span>
         </button>
       )}
 
@@ -182,9 +205,13 @@ export function LightSwitchOverlay() {
           <span className="light-switch-handle__weight" />
           <span className="light-switch-handle__hint">PULL TO BEGIN</span>
         </button>
-        <p className="light-switch-prompt">A little light before we begin.</p>
+        <div className="light-switch-identity">
+          <strong className="light-switch-identity__name">Suprim Tamang</strong>
+          <span className="light-switch-identity__role">Systems Engineer &amp; Builder · Lisbon, PT</span>
+          <p className="light-switch-prompt">A little light before we begin.</p>
+        </div>
         <span aria-live="polite" className="light-switch-status">
-          {flickering ? 'LIGHTS ON' : 'PULL THE CORD'}
+          {flickering ? 'LIGHTS ON' : 'PULL OR CLICK THE CORD'}
         </span>
       </div>
     </>
